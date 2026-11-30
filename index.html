@@ -2,229 +2,507 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0F5B3A">
 <title>Dukandhar / दुकानदार</title>
 <link rel="icon" href="data:,">
 <style>
 /* ===== CSS ===== */
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
-  --bg:#FFF8F0;--surface:#FFFDF7;--card:#FFFFFF;
-  --green:#1B5E20;--green-light:#2E7D32;--green-pale:#E8F5E9;
-  --red:#C62828;--red-pale:#FFEBEE;
-  --text:#212121;--text2:#616161;--text3:#9E9E9E;
-  --border:#E0D8CC;--shadow:0 2px 8px rgba(0,0,0,.08);
-  --radius:16px;--radius-sm:10px;
+  --bg:#FBF5E6;--paper:#FFFDF7;--card:#FFFDF7;
+  --green:#0F5B3A;--green-dark:#0B3D2A;--green-light:#1E8A5A;--green-pale:#E6F2EC;
+  --marigold:#F4A91F;--marigold-pale:#FEF6E0;
+  --chili:#C8402F;--chili-pale:#FDECE9;
+  --ink:#1E2A24;--muted:#6B756E;
+  --border:#E0D8C8;
+  --shadow-low:0 2px 6px rgba(30,42,36,.08);
+  --shadow-high:0 4px 12px rgba(30,42,36,.16);
+  --radius:20px;--radius-sm:12px;
 }
-html{font-size:16px;-webkit-text-size-adjust:100%}
+html{font-size:15px;-webkit-text-size-adjust:100%}
 body{
-  font-family:-apple-system,system-ui,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
-  background:var(--bg);color:var(--text);
-  max-width:420px;margin:0 auto;padding:0 12px 100px;
+  font-family:system-ui,-apple-system,'Noto Sans Devanagari',sans-serif;
+  background:var(--bg);color:var(--ink);
+  min-height:100dvh;max-width:480px;margin:0 auto;
+  padding:max(8px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));
+  font-size:1rem;line-height:1.5;
   overflow-x:hidden;
+  background-image:radial-gradient(rgba(15,91,58,.055) 1px,transparent 1px);
+  background-size:16px 16px;
 }
-button{font:inherit;cursor:pointer;border:none;background:none}
-input{font:inherit}
+button{font:inherit;cursor:pointer;border:none;background:none;color:inherit;transition:transform .12s ease}
+button:active{transform:scale(.97)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--marigold);outline-offset:2px}
+input{font:inherit;color:var(--ink)}
 
-/* Header */
-.header{text-align:center;padding:20px 0 8px}
-.header h1{font-size:1.5rem;color:var(--green);line-height:1.2}
-.header .tagline{font-size:.85rem;color:var(--text2);margin:2px 0 8px}
+/* Header + Brand Awning */
+.header{text-align:center;padding:16px 0 8px}
+.brand-row{display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:100%}
+.brand-awning{width:34px;height:28px;flex-shrink:0}
+.header h1{font-size:1.47rem;font-weight:800;color:var(--green);line-height:1.3;letter-spacing:-.01em}
+.header .tagline{font-size:1rem;color:var(--muted);margin:4px 0 12px;line-height:1.5}
+
+/* Sliding pill language switch */
 .lang-switch{
-  display:inline-flex;border-radius:20px;overflow:hidden;
-  border:2px solid var(--green);
+  display:inline-flex;position:relative;border-radius:24px;overflow:hidden;
+  border:2px solid var(--green);background:var(--paper);
 }
+.lang-switch-pill{
+  position:absolute;top:0;bottom:0;left:0;width:50%;
+  background:var(--green);border-radius:20px;
+  transition:transform .22s ease;pointer-events:none;
+}
+.lang-switch.en .lang-switch-pill{transform:translateX(100%)}
 .lang-switch button{
-  padding:6px 16px;font-size:.85rem;font-weight:600;min-height:48px;min-width:80px;
-  transition:background .2s,color .2s;
+  position:relative;z-index:1;
+  padding:8px 16px;font-size:1rem;font-weight:700;min-height:48px;min-width:96px;
+  transition:color .2s ease;
 }
-.lang-switch button.active{background:var(--green);color:#fff}
+.lang-switch button.active{color:#fff}
 .lang-switch button:not(.active){color:var(--green)}
 
-/* Mic */
-.mic-area{text-align:center;padding:16px 0}
+/* Capability card */
+.cap-card{
+  background:var(--paper);border:2px solid var(--marigold);
+  border-radius:var(--radius);padding:16px;margin:8px 0 16px;
+  box-shadow:var(--shadow-low);display:none;
+}
+.cap-card.show{display:block}
+.cap-card p{font-size:1rem;color:var(--ink);line-height:1.5;margin-bottom:12px}
+.cap-card-btn,.cap-card-link{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 20px;border-radius:24px;min-height:48px;
+  background:var(--green);color:#fff;font-weight:700;font-size:1rem;text-decoration:none;
+}
+
+/* Hero Mic */
+.mic-area{text-align:center;padding:16px 0 8px;position:relative}
+.mic-stage{position:relative;width:208px;height:208px;margin:0 auto;display:flex;align-items:center;justify-content:center}
+.mic-ring{
+  position:absolute;border-radius:50%;pointer-events:none;
+  border:2px solid rgba(15,91,58,.2);inset:0;margin:auto;
+  transition:opacity .25s ease,transform .25s ease,border-color .25s ease;
+}
+.mic-ring-outer{width:208px;height:208px}
+.mic-ring-inner{width:184px;height:184px}
+.mic-countdown{
+  position:absolute;inset:0;margin:auto;width:188px;height:188px;
+  transform:rotate(-90deg);pointer-events:none;opacity:0;transition:opacity .2s ease;
+}
+.mic-countdown circle{
+  fill:none;stroke:var(--marigold);stroke-width:4;stroke-linecap:round;
+  stroke-dasharray:553;stroke-dashoffset:0;
+}
 .mic-btn{
-  width:88px;height:88px;border-radius:50%;
+  width:160px;height:160px;border-radius:50%;
+  background:var(--green);color:#fff;
+  display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  box-shadow:var(--shadow-high);
+  position:relative;z-index:2;
+  transition:transform .15s ease,background-color .2s ease,opacity .2s ease;
+}
+.mic-btn svg{width:52px;height:52px;fill:#fff;display:block;flex-shrink:0}
+.mic-btn .icon-check,.mic-btn .icon-slash,.mic-btn .icon-error,.mic-btn .icon-speak,
+.mic-btn .mic-dots,.mic-btn .mic-eq{display:none}
+
+/* Equalizer (scaleY only) */
+.mic-eq{align-items:flex-end;justify-content:center;gap:4px;height:22px}
+.mic-eq span{
+  width:4px;height:20px;border-radius:2px;background:var(--marigold);
+  transform-origin:bottom center;
+  animation:eqScale .55s ease-in-out infinite alternate;
+}
+.mic-eq span:nth-child(1){animation-delay:0s}
+.mic-eq span:nth-child(2){animation-delay:.12s}
+.mic-eq span:nth-child(3){animation-delay:.24s}
+.mic-eq span:nth-child(4){animation-delay:.12s}
+.mic-eq span:nth-child(5){animation-delay:.05s}
+@keyframes eqScale{0%{transform:scaleY(.28)}100%{transform:scaleY(1)}}
+
+/* Processing 3 dots (opacity/transform only) */
+.mic-dots{align-items:center;justify-content:center;gap:8px;height:52px}
+.mic-dots span{
+  width:10px;height:10px;border-radius:50%;background:#fff;
+  animation:dotBounce .9s ease-in-out infinite;
+}
+.mic-dots span:nth-child(2){animation-delay:.15s}
+.mic-dots span:nth-child(3){animation-delay:.3s}
+@keyframes dotBounce{0%,80%,100%{transform:scale(.6);opacity:.45}40%{transform:scale(1.1);opacity:1}}
+
+/* Saved check self-draw */
+.mic-btn .icon-check path{
+  fill:none;stroke:#fff;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:32;stroke-dashoffset:32;
+}
+
+/* Mic states applied to .mic-area */
+.mic-area.state-idle .mic-ring-outer{animation:breathe 2.8s ease-in-out infinite}
+@keyframes breathe{0%,100%{transform:scale(.96);opacity:.35}50%{transform:scale(1.04);opacity:.75}}
+
+.mic-area.state-starting .mic-ring-inner{
+  border-color:var(--marigold);border-top-color:transparent;border-width:3px;
+  animation:spin .9s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.mic-area.state-listening .mic-btn{background:var(--green-dark)}
+.mic-area.state-listening .mic-ring-outer{border-color:var(--marigold);opacity:.9;transform:scale(1.02)}
+.mic-area.state-listening .mic-countdown{opacity:1}
+.mic-area.state-listening .mic-countdown circle{animation:countdown8 8s linear forwards}
+@keyframes countdown8{from{stroke-dashoffset:0}to{stroke-dashoffset:553}}
+.mic-area.state-listening .mic-eq{display:flex}
+.mic-area.state-listening .mic-btn svg{width:40px;height:40px}
+
+.mic-area.state-processing .mic-btn{background:var(--green-dark);cursor:wait}
+.mic-area.state-processing .icon-mic{display:none}
+.mic-area.state-processing .mic-dots{display:flex}
+
+.mic-area.state-speaking .mic-btn{background:var(--green-light)}
+.mic-area.state-speaking .icon-mic{display:none}
+.mic-area.state-speaking .icon-speak{display:block}
+.mic-area.state-speaking .mic-ring-inner{border-color:var(--green-light);animation:breathe 1.2s ease-in-out infinite}
+
+.mic-area.state-saved .mic-btn{background:var(--green-light)}
+.mic-area.state-saved .icon-mic{display:none}
+.mic-area.state-saved .icon-check{display:block}
+.mic-area.state-saved .icon-check path{animation:drawCheck .35s ease-out forwards}
+@keyframes drawCheck{to{stroke-dashoffset:0}}
+
+.mic-area.state-error .mic-btn{background:var(--chili);animation:shake .38s ease-in-out}
+.mic-area.state-error .icon-mic{display:none}
+.mic-area.state-error .icon-error{display:block}
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+
+.mic-area.state-blocked .mic-btn,
+.mic-area.state-unavailable .mic-btn{background:var(--muted)}
+.mic-area.state-blocked .icon-mic,
+.mic-area.state-unavailable .icon-mic{display:none}
+.mic-area.state-blocked .icon-slash,
+.mic-area.state-unavailable .icon-slash{display:block}
+.mic-area.state-blocked .mic-ring,.mic-area.state-unavailable .mic-ring{opacity:.2}
+
+.mic-state-label{font-size:1.13rem;font-weight:700;color:var(--ink);margin-top:8px;line-height:1.5;min-height:1.5em}
+.mic-hint-rotate{font-size:1rem;color:var(--muted);margin-top:4px;min-height:1.5em;line-height:1.5;transition:opacity .25s ease}
+.mic-hint-rotate.fading{opacity:0}
+.mic-blocked-line{
+  font-size:1rem;color:var(--chili);font-weight:600;
+  margin-top:8px;display:none;line-height:1.5;
+}
+.mic-area.state-blocked .mic-blocked-line{display:block}
+
+/* Floating mini-mic */
+.floating-mic{
+  position:fixed;bottom:max(16px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));
+  width:56px;height:56px;min-width:56px;min-height:56px;border-radius:50%;
+  background:var(--green);color:#fff;
+  display:none;align-items:center;justify-content:center;
+  box-shadow:var(--shadow-high);z-index:150;
+  transition:transform .15s ease,opacity .2s ease,background-color .2s ease;
+}
+.floating-mic.show{display:flex}
+.floating-mic svg{width:26px;height:26px;fill:#fff}
+.floating-mic .icon-slash,.floating-mic .icon-check{display:none}
+.floating-mic.state-listening{background:var(--green-dark);outline:3px solid var(--marigold)}
+.floating-mic.state-blocked,.floating-mic.state-unavailable{background:var(--muted)}
+.floating-mic.state-blocked .icon-mic,.floating-mic.state-unavailable .icon-mic{display:none}
+.floating-mic.state-blocked .icon-slash,.floating-mic.state-unavailable .icon-slash{display:block}
+.floating-mic.state-error{background:var(--chili)}
+.floating-mic.state-saved{background:var(--green-light)}
+.floating-mic.state-saved .icon-mic{display:none}
+.floating-mic.state-saved .icon-check{display:block}
+
+/* Conversation card */
+.status-area{
+  background:var(--paper);border-radius:var(--radius);
+  padding:16px;margin:12px 0;box-shadow:var(--shadow-low);
+  border:2px solid var(--border);position:relative;
+  transition:border-color .2s ease,background-color .2s ease;
+}
+.status-area.pending{border-color:var(--marigold);background:var(--marigold-pale)}
+.status-top-row{display:flex;justify-content:flex-end;margin-bottom:4px}
+.mute-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  cursor:pointer;min-height:48px;min-width:48px;padding:0 12px;
+  border-radius:24px;color:var(--muted);background:rgba(15,91,58,.06);
+}
+.mute-toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.mute-toggle svg{width:20px;height:20px;fill:var(--green)}
+.mute-toggle .icon-mute-off{display:none}
+.mute-toggle.muted svg{fill:var(--muted)}
+.mute-toggle.muted .icon-mute-on{display:none}
+.mute-toggle.muted .icon-mute-off{display:block}
+.mute-toggle-text{font-size:1rem;font-weight:600}
+
+.bubble{
+  border-radius:16px;padding:12px 16px;margin:8px 0 0;
+  animation:slideUp .22s ease-out;
+}
+@keyframes slideUp{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+.bubble-heard{background:var(--green-pale);border:1px solid #B7DEC6;color:var(--ink)}
+.bubble-heard .heard-label{font-size:1rem;font-weight:600;color:var(--green-dark);margin-right:4px}
+.bubble-heard .heard-text{font-size:1rem;color:var(--ink);line-height:1.5}
+.bubble-reply{background:#FFFFFF;border:1px solid var(--border);box-shadow:var(--shadow-low)}
+.reply-row{display:flex;align-items:flex-start;gap:8px}
+.reply-icon{width:20px;height:20px;flex-shrink:0;margin-top:3px}
+.reply-icon svg{width:20px;height:20px;fill:var(--green)}
+.status-reply{font-size:1.13rem;font-weight:600;color:var(--ink);line-height:1.5;min-height:1.5em}
+.status-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.status-actions button{
+  padding:10px 16px;border-radius:24px;font-size:1rem;font-weight:700;min-height:48px;
+}
+.btn-confirm{background:var(--green);color:#fff;flex:1;min-height:56px}
+.btn-cancel{background:#fff;color:var(--chili);border:2px solid var(--chili);flex:1;min-height:56px}
+.btn-customer{
+  display:inline-flex;align-items:center;gap:10px;
+  background:var(--green-pale);color:var(--green-dark);border:1.5px solid var(--green);
+  padding:8px 16px 8px 10px;border-radius:24px;min-height:48px;font-weight:700;
+}
+.btn-customer::before{
+  content:attr(data-initial);
+  width:32px;height:32px;border-radius:50%;
   background:var(--green);color:#fff;
   display:inline-flex;align-items:center;justify-content:center;
-  box-shadow:0 4px 16px rgba(27,94,32,.3);
-  transition:transform .15s,box-shadow .15s;
-  position:relative;
+  font-size:1rem;font-weight:800;flex-shrink:0;
 }
-.mic-btn:active{transform:scale(.93)}
-.mic-btn.listening{animation:pulse 1.5s ease-in-out infinite}
-.mic-btn.ok{background:#388E3C}
-.mic-btn.error{background:var(--red)}
-@keyframes pulse{
-  0%,100%{box-shadow:0 0 0 0 rgba(27,94,32,.4)}
-  50%{box-shadow:0 0 0 18px rgba(27,94,32,0)}
-}
-.mic-btn svg{width:36px;height:36px;fill:#fff}
-.mic-btn .icon-check{display:none}
-.mic-btn.ok .icon-mic{display:none}
-.mic-btn.ok .icon-check{display:block}
-.mic-hint{font-size:.78rem;color:var(--text3);margin-top:6px}
-
-/* Status */
-.status-area{
-  background:var(--card);border-radius:var(--radius-sm);
-  padding:12px 54px 12px 14px;margin:8px 0;min-height:56px;
-  box-shadow:var(--shadow);border:1px solid var(--border);
-  position:relative;
-}
-.status-heard{font-size:.8rem;color:var(--text3);margin-bottom:2px}
-.status-reply{font-size:1rem;font-weight:500;color:var(--text);min-height:1.3em}
-.status-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
-.status-actions button{
-  padding:8px 16px;border-radius:20px;font-size:.85rem;font-weight:600;
-  min-height:48px;
-}
-.btn-confirm{background:var(--green);color:#fff}
-.btn-cancel{background:var(--red-pale);color:var(--red)}
-.btn-customer{background:var(--green-pale);color:var(--green);border:1px solid var(--green)}
-.btn-retry{background:var(--red-pale);color:var(--red)}
-.mute-toggle{
-  position:absolute;top:4px;right:4px;
-  font-size:.85rem;color:var(--text3);
-  display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;
-  min-height:48px;min-width:48px;padding:0 6px;
-}
-.mute-toggle input{width:18px;height:18px}
+.btn-retry{background:var(--chili-pale);color:var(--chili);border:1px solid var(--chili)}
 
 /* Text input */
-.input-row{
-  display:flex;gap:8px;margin:8px 0;
-}
+.input-row{display:flex;gap:8px;margin:12px 0}
 .input-row input{
-  flex:1;min-width:0;padding:12px 14px;border-radius:var(--radius-sm);
-  border:2px solid var(--border);font-size:1rem;
-  background:var(--card);min-height:48px;
+  flex:1;min-width:0;padding:12px 16px;border-radius:var(--radius-sm);
+  border:2px solid var(--border);font-size:1rem;background:var(--paper);min-height:48px;line-height:1.5;
 }
-.input-row input:focus{border-color:var(--green);outline:none}
+.input-row input:focus{border-color:var(--green)}
 .input-row button{
   padding:0 20px;border-radius:var(--radius-sm);
-  background:var(--green);color:#fff;font-weight:600;font-size:.9rem;
-  min-height:48px;
+  background:var(--green);color:#fff;font-weight:700;font-size:1rem;min-height:48px;flex-shrink:0;
 }
 
-/* Chips */
-.chips-section{margin:12px 0}
-.chips-title{font-size:.8rem;font-weight:600;color:var(--text2);margin-bottom:8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:10px 14px;border-radius:20px;
-  background:var(--green-pale);color:var(--green);
-  font-size:.82rem;font-weight:500;
-  border:1px solid transparent;
-  min-height:48px;
-  transition:opacity .2s;
+/* Demo guide vertical stepper */
+.chips-section{
+  margin:16px 0;background:var(--paper);border-radius:var(--radius);
+  padding:16px;box-shadow:var(--shadow-low);border:1px solid var(--border);
+}
+.stepper-header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.chips-title{font-size:1rem;font-weight:700;color:var(--green);line-height:1.5}
+.stepper-progress{
+  font-size:1rem;font-weight:800;color:var(--green-dark);
+  background:var(--green-pale);padding:2px 10px;border-radius:12px;
+  font-variant-numeric:tabular-nums;flex-shrink:0;
+}
+.stepper{display:flex;flex-direction:column;gap:8px}
+.chip.step-row{
+  display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+  padding:10px 12px;border-radius:var(--radius-sm);min-height:52px;
+  background:#fff;border:1.5px solid var(--border);position:relative;
+  transition:opacity .2s ease,border-color .2s ease,background-color .2s ease;
+}
+.chip.step-row:not(:last-child)::after{
+  content:'';position:absolute;left:28px;top:calc(100% + 1px);
+  width:2px;height:8px;background:var(--border);pointer-events:none;
 }
 .chip .chip-num{
   display:inline-flex;align-items:center;justify-content:center;
-  width:20px;height:20px;border-radius:50%;
-  background:var(--green);color:#fff;font-size:.7rem;font-weight:700;
-  flex-shrink:0;
+  width:32px;height:32px;border-radius:50%;
+  background:var(--green-pale);color:var(--green-dark);
+  font-size:1rem;font-weight:800;flex-shrink:0;border:2px solid var(--green);
 }
-.chip.done{opacity:.55}
-.chip.done .chip-num{background:#388E3C}
-.chip .chip-tick{display:none}
-.chip.done .chip-tick{display:inline;font-size:.9rem}
+.chip-text{font-size:1rem;line-height:1.5;color:var(--ink);font-weight:500}
+.chip.next{border:2px solid var(--marigold);background:var(--marigold-pale);animation:nextPulse 2s ease-in-out infinite}
+.chip.next .chip-num{background:var(--marigold);color:var(--ink);border-color:var(--marigold)}
+@keyframes nextPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.012)}}
+.chip.done{opacity:.62;background:var(--green-pale);border-color:transparent}
+.chip.done .chip-num{background:var(--green);color:#fff;border-color:var(--green)}
+.stepper-banner{
+  margin-top:12px;padding:12px 16px;border-radius:var(--radius-sm);
+  background:var(--green);color:#fff;font-size:1rem;font-weight:700;
+  text-align:center;line-height:1.5;display:none;
+}
 
 /* Cards */
 .card{
-  background:var(--card);border-radius:var(--radius);
-  padding:16px;margin:12px 0;
-  box-shadow:var(--shadow);border:1px solid var(--border);
+  background:var(--paper);border-radius:var(--radius);
+  padding:16px;margin:16px 0;
+  box-shadow:var(--shadow-low);border:1px solid var(--border);
 }
-.card-title{font-size:.85rem;font-weight:700;color:var(--green);margin-bottom:10px;display:flex;align-items:center;gap:6px}
-.card-title svg{width:18px;height:18px;fill:var(--green)}
+.card-title{
+  font-size:1.13rem;font-weight:700;color:var(--green);
+  margin-bottom:12px;display:flex;align-items:center;gap:8px;line-height:1.5;
+}
+.card-title svg{width:20px;height:20px;fill:var(--green);flex-shrink:0}
 
-/* Giveaway card */
-.giveaway-today{font-size:1.6rem;font-weight:700;color:var(--text)}
-.giveaway-today small{font-size:.8rem;font-weight:400;color:var(--text2)}
-.bars-row{display:flex;align-items:flex-end;gap:4px;height:48px;margin:12px 0}
-.bar-col{display:flex;flex-direction:column;align-items:center;flex:1;gap:2px}
+/* Given away card */
+.giveaway-today{
+  font-size:2.27rem;font-weight:800;color:var(--ink);
+  font-variant-numeric:tabular-nums;line-height:1.2;
+}
+.giveaway-today small{font-size:1rem;font-weight:600;color:var(--muted)}
+.bars-row{display:flex;align-items:flex-end;gap:8px;height:64px;margin:16px 0 8px}
+.bar-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:1;height:100%;gap:6px}
+.bar-track{width:100%;height:42px;display:flex;align-items:flex-end;justify-content:center}
 .bar{
-  width:100%;border-radius:4px 4px 0 0;
-  background:var(--green);min-height:2px;
-  transition:height .3s;
+  width:100%;height:42px;border-radius:6px 6px 2px 2px;
+  background:var(--green);transform-origin:bottom center;
+  transition:transform .35s ease;
 }
-.bar-label{font-size:.6rem;color:var(--text3)}
-.estimate-line{font-size:.9rem;color:var(--text2);margin-top:4px}
-.estimate-line b{color:var(--text);font-size:1.05rem}
+.bar.today{background:var(--marigold)}
+.bar-dot{width:6px;height:6px;border-radius:50%;background:var(--border);margin-bottom:2px}
+.bar-label{font-size:13px;color:var(--muted);font-weight:600;line-height:1}
 
-/* Late card */
-.late-card{padding:12px 14px;border-radius:var(--radius-sm);background:var(--red-pale);margin:8px 0}
-.late-card .late-name{font-weight:600;font-size:1rem}
-.late-card .late-info{font-size:.82rem;color:var(--text2);margin:2px 0 8px}
-.late-card .late-actions{display:flex;gap:8px}
-.late-card .late-actions button{
-  padding:8px 14px;border-radius:20px;font-size:.8rem;font-weight:600;min-height:48px;
+.eq-chain{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  margin-top:12px;padding:12px;border-radius:var(--radius-sm);
+  background:var(--bg);border:1px solid var(--border);line-height:1.5;
 }
-.btn-call{background:var(--green);color:#fff}
-.btn-dismiss{background:var(--card);color:var(--text2);border:1px solid var(--border)}
-.empty-state{font-size:.85rem;color:var(--text3);text-align:center;padding:12px 0}
+.eq-pill{font-size:1rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.eq-op{font-size:1rem;color:var(--muted);font-weight:600}
+.eq-month{
+  font-size:1.47rem;font-weight:800;color:var(--chili);
+  font-variant-numeric:tabular-nums;
+}
+.eq-month-lbl{font-size:1rem;color:var(--muted);width:100%}
+.estimate-line{font-size:1rem;color:var(--muted);margin-top:8px;line-height:1.5}
+
+/* Late regulars */
+.late-person{
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;
+  padding:12px;border-radius:var(--radius-sm);background:var(--chili-pale);
+  margin:8px 0;border:1px solid #F3C4BC;
+}
+.late-avatar{
+  width:40px;height:40px;border-radius:50%;flex-shrink:0;
+  background:var(--chili);color:#fff;font-weight:800;font-size:1.13rem;
+  display:flex;align-items:center;justify-content:center;
+}
+.late-info-col{flex:1;min-width:140px}
+.late-name{font-weight:700;font-size:1.13rem;color:var(--ink);line-height:1.4}
+.late-info{font-size:1rem;color:var(--muted);margin:2px 0 6px;line-height:1.5}
+.late-meter-track{height:6px;width:100%;background:rgba(30,42,36,.12);border-radius:3px;overflow:hidden}
+.late-meter-fill{
+  height:100%;width:100%;border-radius:3px;background:var(--green);
+  transform-origin:left center;transition:transform .35s ease;
+}
+.late-meter-fill.over{background:var(--chili)}
+.late-actions{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.late-actions button{
+  padding:8px 16px;border-radius:24px;font-size:1rem;font-weight:700;min-height:48px;
+}
+.btn-call{background:var(--green);color:#fff;flex:1}
+.btn-dismiss{background:#fff;color:var(--ink);border:1px solid var(--border);flex:1}
+.empty-state{
+  font-size:1rem;color:var(--muted);text-align:center;
+  padding:16px 8px;line-height:1.5;display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.empty-state svg{width:32px;height:32px;fill:var(--green-light);opacity:.75}
 
 /* Learned card */
-.learned-item{font-size:.9rem;padding:4px 0;color:var(--text2)}
-.learned-item b{color:var(--text);font-weight:500}
+.learned-chips{display:flex;flex-wrap:wrap;gap:8px}
+.learned-item{
+  display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;
+  padding:8px 14px;border-radius:20px;
+  background:var(--green-pale);border:1px solid #B7DEC6;
+  font-size:1rem;color:var(--ink);line-height:1.5;
+}
+.learned-item b{color:var(--green-dark);font-weight:700}
+.learned-item svg{width:16px;height:16px;fill:var(--green);flex-shrink:0}
 
-/* Bottom */
-.bottom-bar{
-  display:flex;gap:10px;justify-content:center;
-  padding:16px 0;margin-top:8px;
-}
-.bottom-bar button{
-  padding:10px 20px;border-radius:var(--radius-sm);
-  font-size:.85rem;font-weight:600;min-height:48px;
-}
-.btn-undo{background:var(--card);color:var(--text2);border:1px solid var(--border)}
-.btn-undo:disabled{opacity:.4;cursor:default}
-.btn-reset{background:var(--red-pale);color:var(--red);font-size:.78rem}
+/* Bottom bar */
+.bottom-bar{display:flex;gap:12px;justify-content:center;padding:16px 0;margin-top:8px}
+.bottom-bar button{padding:10px 20px;border-radius:var(--radius-sm);font-size:1rem;font-weight:700;min-height:48px}
+.btn-undo{background:var(--paper);color:var(--ink);border:1.5px solid var(--border)}
+.btn-undo:disabled{opacity:.42;cursor:default}
+.btn-reset{background:transparent;color:var(--chili);text-decoration:underline;text-underline-offset:4px}
 
-/* Session note */
-.session-note{
-  text-align:center;font-size:.72rem;color:var(--red);
-  padding:4px;display:none;
-}
+.session-note{text-align:center;font-size:1rem;color:var(--chili);font-weight:600;padding:8px;display:none;line-height:1.5}
 
 /* Test panel */
 .test-panel{
-  display:none;
-  background:#111;color:#0F0;font-family:'Courier New',monospace;
+  display:none;background:#111;color:#0F0;font-family:'Courier New',monospace;
   padding:16px;border-radius:var(--radius);margin:12px 0;
-  font-size:.78rem;line-height:1.5;max-height:70vh;overflow:auto;
+  font-size:13px;line-height:1.5;max-height:70vh;overflow:auto;
 }
-.test-fail{color:#F44}
-.test-pass{color:#4F4}
+.test-fail{color:#F44}.test-pass{color:#4F4}
 .test-summary{font-size:1rem;font-weight:700;margin-bottom:8px}
 
-/* Call demo toast */
+/* Toast */
 .toast{
-  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
-  background:#333;color:#fff;padding:12px 20px;border-radius:var(--radius-sm);
-  font-size:.85rem;z-index:999;opacity:0;transition:opacity .3s;
+  position:fixed;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  background:var(--ink);color:#fff;padding:12px 20px;border-radius:var(--radius-sm);
+  font-size:1rem;z-index:999;opacity:0;transition:opacity .25s ease;
   pointer-events:none;width:max-content;max-width:calc(100vw - 32px);text-align:center;
+  box-shadow:var(--shadow-high);line-height:1.5;
 }
 .toast.show{opacity:1}
 
-/* Confirm dialog */
-.confirm-overlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.4);
-  display:flex;align-items:center;justify-content:center;
-  z-index:100;display:none;
+/* In-page bottom sheets (Primer, Denied, Reset Confirm) */
+.sheet-backdrop{
+  position:fixed;inset:0;background:rgba(30,42,36,.48);z-index:300;
+  opacity:0;pointer-events:none;transition:opacity .2s ease;
 }
-.confirm-box{
-  background:var(--card);border-radius:var(--radius);
-  padding:24px;max-width:300px;text-align:center;
-  box-shadow:0 8px 32px rgba(0,0,0,.2);
+.sheet-backdrop.show{opacity:1;pointer-events:auto}
+.bottom-sheet{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%) translateY(104%);
+  width:100%;max-width:480px;
+  background:var(--paper);border-radius:24px 24px 0 0;
+  padding:16px 20px max(24px,env(safe-area-inset-bottom)) 20px;
+  z-index:301;transition:transform .28s ease-out;
+  box-shadow:0 -4px 12px rgba(30,42,36,.2);
+  pointer-events:none;
 }
-.confirm-box p{margin-bottom:16px;font-size:1rem}
-.confirm-box .confirm-actions{display:flex;gap:10px;justify-content:center}
-.confirm-box button{
-  padding:10px 24px;border-radius:var(--radius-sm);
-  font-weight:600;font-size:.9rem;min-height:48px;
+.bottom-sheet.show{transform:translateX(-50%) translateY(0);pointer-events:auto}
+.sheet-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px}
+.sheet-title{font-size:1.25rem;font-weight:800;color:var(--ink);line-height:1.4;margin-bottom:6px}
+.sheet-body{font-size:1rem;color:var(--muted);line-height:1.5;margin-bottom:16px}
+.sheet-actions{display:flex;flex-direction:column;gap:10px}
+.sheet-actions-row{display:flex;gap:10px}
+.sheet-btn-primary{
+  background:var(--green);color:#fff;padding:12px 20px;border-radius:var(--radius-sm);
+  font-weight:700;font-size:1rem;min-height:48px;width:100%;
+}
+.sheet-btn-secondary{
+  background:transparent;color:var(--ink);border:1.5px solid var(--border);
+  padding:12px 20px;border-radius:var(--radius-sm);
+  font-weight:700;font-size:1rem;min-height:48px;width:100%;
+}
+.sheet-btn-danger{
+  background:var(--chili);color:#fff;padding:12px 20px;border-radius:var(--radius-sm);
+  font-weight:700;font-size:1rem;min-height:48px;width:100%;
+}
+.denied-steps{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}
+.denied-step{display:flex;align-items:flex-start;gap:12px}
+.denied-num{
+  width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;
+  font-weight:800;font-size:1rem;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.denied-icon{width:22px;height:22px;fill:var(--green);flex-shrink:0;margin-top:3px}
+.denied-text{font-size:1rem;color:var(--ink);line-height:1.5}
+.sheet-btn-primary.shake{animation:shake .38s ease-in-out}
+
+/* Floating +Rs chip micro-interaction */
+.float-chip{
+  position:fixed;pointer-events:none;z-index:400;
+  background:var(--marigold);color:var(--ink);
+  font-size:1.13rem;font-weight:800;padding:6px 14px;border-radius:20px;
+  box-shadow:var(--shadow-low);
+  animation:floatSaved .65s ease-out forwards;
+}
+@keyframes floatSaved{
+  0%{opacity:1;transform:translate(-50%,0) scale(.9)}
+  30%{opacity:1;transform:translate(-50%,-18px) scale(1.08)}
+  100%{opacity:0;transform:translate(-50%,-72px) scale(.95)}
+}
+
+/* Reduced motion: static state changes only */
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:0.001ms!important;
+    animation-iteration-count:1!important;
+    transition-duration:0.001ms!important;
+  }
+  .mic-area.state-idle .mic-ring-outer{opacity:.45;transform:scale(1)}
+  .mic-area.state-saved .icon-check path{stroke-dashoffset:0}
+  .float-chip{display:none}
 }
 </style>
 </head>
@@ -232,74 +510,171 @@ input{font:inherit}
 
 <!-- ===== HTML ===== -->
 <div id="testPanel" class="test-panel"></div>
+
 <div class="header">
-  <h1 id="appTitle">Dukandhar / दुकानदार</h1>
+  <div class="brand-row">
+    <svg class="brand-awning" viewBox="0 0 36 28" aria-hidden="true">
+      <path d="M2 4h32l2 10H0L2 4z" fill="#0F5B3A"/>
+      <rect x="6" y="4" width="5" height="10" fill="#F4A91F"/>
+      <rect x="16" y="4" width="5" height="10" fill="#FFFDF7"/>
+      <rect x="26" y="4" width="5" height="10" fill="#F4A91F"/>
+      <path d="M0 14a4 4 0 0 0 6 0 4 4 0 0 0 6 0 4 4 0 0 0 6 0 4 4 0 0 0 6 0 4 4 0 0 0 6 0 4 4 0 0 0 6 0v3H0v-3z" fill="#0B3D2A"/>
+      <rect x="4" y="17" width="28" height="9" rx="1" fill="#FFFDF7" stroke="#0F5B3A" stroke-width="1.5"/>
+    </svg>
+    <h1 id="appTitle">Dukandhar / दुकानदार</h1>
+  </div>
   <div class="tagline" id="tagline">आपकी दुकान की छोटी सी याददाश्त</div>
-  <div class="lang-switch">
-    <button id="btnHi" class="active" onclick="switchLang('hi')">हिन्दी</button>
-    <button id="btnEn" onclick="switchLang('en')">English</button>
+  <div class="lang-switch hi" id="langSwitch">
+    <div class="lang-switch-pill" aria-hidden="true"></div>
+    <button id="btnHi" class="active" onclick="switchLang('hi')" aria-label="हिन्दी चुनें">हिन्दी</button>
+    <button id="btnEn" onclick="switchLang('en')" aria-label="Choose English">English</button>
   </div>
 </div>
 
-<div class="mic-area">
-  <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="टैप करें और बोलें">
-    <svg class="icon-mic" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
-    <svg class="icon-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
-  </button>
-  <div class="mic-hint" id="micHint">Tap and speak</div>
+<div class="cap-card" id="capCard" role="region" aria-live="polite">
+  <p id="capCardMsg"></p>
+  <button class="cap-card-btn" id="capCardCopyBtn" style="display:none" onclick="copyAppLink()"></button>
+  <a class="cap-card-link" id="capCardTabLink" style="display:none" target="_blank" rel="noopener"></a>
 </div>
 
-<div class="status-area" aria-live="polite">
-  <label class="mute-toggle"><input type="checkbox" id="muteChk" onchange="muteChanged()"><span id="muteLabel">🔊</span></label>
-  <div class="status-heard" id="statusHeard"></div>
-  <div class="status-reply" id="statusReply"></div>
+<div class="mic-area state-idle" id="micArea">
+  <div class="mic-stage">
+    <div class="mic-ring mic-ring-outer" aria-hidden="true"></div>
+    <div class="mic-ring mic-ring-inner" aria-hidden="true"></div>
+    <svg class="mic-countdown" viewBox="0 0 188 188" aria-hidden="true">
+      <circle cx="94" cy="94" r="88"/>
+    </svg>
+    <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="टैप करें और बोलें">
+      <svg class="icon-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+      <svg class="icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+      <svg class="icon-slash" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
+      <svg class="icon-error" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/></svg>
+      <svg class="icon-speak" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      <div class="mic-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="mic-eq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+    </button>
+  </div>
+  <div class="mic-state-label" id="micStateLabel">टैप करें और बोलें</div>
+  <div class="mic-hint-rotate" id="micHintRotate">"तीन रुपये छोड़े"</div>
+  <div class="mic-blocked-line" id="micBlockedLine">माइक बंद है। टाइपिंग काम करती है।</div>
+</div>
+
+<div class="status-area" id="statusArea" aria-live="polite">
+  <div class="status-top-row">
+    <label class="mute-toggle" id="muteToggle" aria-label="आवाज़ बंद/चालू करें">
+      <input type="checkbox" id="muteChk" onchange="muteChanged()" aria-label="आवाज़ म्यूट करें">
+      <svg class="icon-mute-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      <svg class="icon-mute-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+      <span class="mute-toggle-text" id="muteLabel">आवाज़</span>
+    </label>
+  </div>
+  <div class="bubble bubble-heard" id="statusHeardBubble" style="display:none">
+    <span class="heard-label" id="statusHeardLabel">सुना:</span>
+    <span class="heard-text" id="statusHeard"></span>
+  </div>
+  <div class="bubble bubble-reply" id="statusReplyBubble">
+    <div class="reply-row">
+      <span class="reply-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg></span>
+      <div class="status-reply" id="statusReply"></div>
+    </div>
+  </div>
   <div class="status-actions" id="statusActions"></div>
 </div>
 <div class="session-note" id="sessionNote">Saved for this session only</div>
 
 <div class="input-row">
-  <input type="text" id="textInput" placeholder="Type here..." maxlength="200" enterkeyhint="send">
-  <button onclick="submitText()" id="sendBtn">Send</button>
+  <input type="text" id="textInput" placeholder="यहाँ लिखें..." maxlength="200" enterkeyhint="send" aria-label="कमांड टाइप करें">
+  <button onclick="submitText()" id="sendBtn" aria-label="भेजें">भेजें</button>
 </div>
 
 <div class="chips-section">
-  <div class="chips-title" id="chipsTitle">▶ Guided demo — try in order:</div>
-  <div class="chips" id="chipsContainer"></div>
+  <div class="stepper-header">
+    <div class="chips-title" id="chipsTitle">▶ गाइड डेमो — क्रम से करें:</div>
+    <div class="stepper-progress" id="stepperProgress">0/5</div>
+  </div>
+  <div class="stepper" id="chipsContainer"></div>
+  <div class="stepper-banner" id="stepperBanner"></div>
 </div>
 
 <div class="card" id="giveawayCard">
-  <div class="card-title"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.5 6.5h-2.1c.3.4.5.9.6 1.5h1.5v1.5H14c-.2 1.4-1.3 2.3-2.9 2.5l3.2 4h-2.1l-3.1-4v-1.4h1.4c1.1 0 1.8-.5 2-1.1H8.5V10h3.9c-.2-.8-.9-1.5-2-1.5H8.5V7h7v1.5z"/></svg><span id="giveawayTitle">Given Away</span></div>
+  <div class="card-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.5 6.5h-2.1c.3.4.5.9.6 1.5h1.5v1.5H14c-.2 1.4-1.3 2.3-2.9 2.5l3.2 4h-2.1l-3.1-4v-1.4h1.4c1.1 0 1.8-.5 2-1.1H8.5V10h3.9c-.2-.8-.9-1.5-2-1.5H8.5V7h7v1.5z"/></svg><span id="giveawayTitle">छूट / दान</span></div>
   <div class="giveaway-today" id="giveawayToday"></div>
   <div class="bars-row" id="barsRow"></div>
+  <div class="eq-chain" id="eqChain"></div>
   <div class="estimate-line" id="estimateLine"></div>
 </div>
 
 <div class="card" id="lateCard">
-  <div class="card-title"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg><span id="lateTitle">Late Regulars</span></div>
+  <div class="card-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg><span id="lateTitle">लेट ग्राहक</span></div>
   <div id="lateContainer"></div>
 </div>
 
 <div class="card" id="learnedCard">
-  <div class="card-title"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span id="learnedTitle">Words Learned</span></div>
+  <div class="card-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span id="learnedTitle">सीखे हुए शब्द</span></div>
   <div id="learnedContainer"></div>
 </div>
 
 <div class="bottom-bar">
-  <button class="btn-undo" id="undoBtn" disabled onclick="doUndo()"><span id="undoLabel">↩ Undo</span></button>
-  <button class="btn-reset" onclick="showResetConfirm()"><span id="resetLabel">Reset Demo</span></button>
+  <button class="btn-undo" id="undoBtn" disabled onclick="doUndo()" aria-label="आखिरी बदलाव वापस लें"><span id="undoLabel">↩ वापस</span></button>
+  <button class="btn-reset" id="resetBtn" onclick="showResetConfirm()" aria-label="डेमो रीसेट करें"><span id="resetLabel">रीसेट डेमो</span></button>
 </div>
 
-<div class="confirm-overlay" id="confirmOverlay">
-  <div class="confirm-box">
-    <p id="confirmMsg">Reset everything?</p>
-    <div class="confirm-actions">
-      <button class="btn-cancel" onclick="hideResetConfirm()" id="confirmNo">No</button>
-      <button class="btn-confirm" onclick="doReset()" id="confirmYes">Yes</button>
-    </div>
+<button class="floating-mic state-idle" id="floatingMic" onclick="toggleMic()" aria-label="माइक खोलें">
+  <svg class="icon-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+  <svg class="icon-slash" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
+  <svg class="icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+</button>
+
+<div class="sheet-backdrop" id="sheetBackdrop" onclick="closeAllSheets()"></div>
+
+<div class="bottom-sheet" id="primerSheet" role="dialog" aria-modal="true" aria-labelledby="primerTitle">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="primerTitle">Dukandhar needs your mic</div>
+  <div class="sheet-body" id="primerBody"></div>
+  <div class="sheet-actions">
+    <button class="sheet-btn-primary" id="primerAllowBtn" onclick="primerAllow()"></button>
+    <button class="sheet-btn-secondary" id="primerTypeBtn" onclick="primerTypeInstead()"></button>
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="bottom-sheet" id="deniedSheet" role="dialog" aria-modal="true" aria-labelledby="deniedTitle">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="deniedTitle"></div>
+  <div class="sheet-body" id="deniedSub"></div>
+  <div class="denied-steps">
+    <div class="denied-step">
+      <span class="denied-num">1</span>
+      <svg class="denied-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+      <div class="denied-text" id="deniedStep1"></div>
+    </div>
+    <div class="denied-step">
+      <span class="denied-num">2</span>
+      <svg class="denied-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+      <div class="denied-text" id="deniedStep2"></div>
+    </div>
+    <div class="denied-step">
+      <span class="denied-num">3</span>
+      <svg class="denied-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      <div class="denied-text" id="deniedStep3"></div>
+    </div>
+  </div>
+  <div class="sheet-actions">
+    <button class="sheet-btn-primary" id="checkAgainBtn" onclick="checkAgain()"></button>
+    <button class="sheet-btn-secondary" id="deniedTypeBtn" onclick="deniedTypeInstead()"></button>
+  </div>
+</div>
+
+<div class="bottom-sheet" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmMsg">
+  <div class="sheet-handle"></div>
+  <div class="sheet-title" id="confirmMsg">सब रीसेट करें?</div>
+  <div class="sheet-body" id="confirmSub"></div>
+  <div class="sheet-actions-row">
+    <button class="sheet-btn-secondary" onclick="hideResetConfirm()" id="confirmNo">नहीं</button>
+    <button class="sheet-btn-danger" onclick="doReset()" id="confirmYes">हाँ</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 /* ===== STORE ===== */
@@ -806,12 +1181,174 @@ function replies(key, lang, data) {
 
 const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+let micState = 'idle'; // idle | starting | listening | processing | speaking | error | blocked | unavailable
+let micVisualSaved = false;
+let watchdogTimer = null;
+let speakTimer = null;
+let savedTimer = null;
+let errorTimer = null;
+let permState = 'unknown'; // prompt | granted | denied | unknown
+let recognitionDenied = false;
+let capabilityIssue = null; // null | iframe | insecure | webview | unsupported
+let primed = false;
+try { primed = !!localStorage.getItem('dukandhar_primed'); } catch (e) {}
+
+const HINTS_LIST = {
+  hi: [
+    '"तीन रुपये छोड़े"',
+    '"मीना दीदी आई"',
+    '"चश्मे वाले अंकल आए"',
+    '"इस हफ्ते क्या छूट रहा है?"'
+  ],
+  en: [
+    '"Gave away ₹3"',
+    '"Meena didi came"',
+    '"Uncle in glasses came"',
+    '"This week summary"'
+  ]
+};
+let hintIdx = 0;
+let hintTimer = null;
+
+function setMicState(state) {
+  micState = state;
+  isListening = (state === 'listening' || state === 'starting');
+  const area = document.getElementById('micArea');
+  const btn = document.getElementById('micBtn');
+  const fl = document.getElementById('floatingMic');
+  const lbl = document.getElementById('micStateLabel');
+  if (!area || !btn) return;
+
+  const states = ['idle','starting','listening','processing','speaking','error','blocked','unavailable','saved'];
+  states.forEach(s => {
+    area.classList.remove('state-' + s);
+    if (fl) fl.classList.remove('state-' + s);
+  });
+  const visualState = (micVisualSaved && state !== 'listening' && state !== 'starting' && state !== 'blocked' && state !== 'unavailable')
+    ? 'saved'
+    : state;
+  area.classList.add('state-' + visualState);
+  if (fl) fl.classList.add('state-' + visualState);
+
+  const hi = currentLang === 'hi';
+  const labels = {
+    idle: hi ? 'टैप करें और बोलें' : 'Tap and speak',
+    starting: hi ? 'माइक शुरू हो रहा है…' : 'Starting mic…',
+    listening: hi ? 'सुन रहा हूँ…' : 'Listening…',
+    processing: hi ? 'समझ रहा हूँ…' : 'Processing…',
+    speaking: hi ? 'जवाब दे रहा हूँ…' : 'Speaking…',
+    saved: hi ? 'सेव हो गया' : 'Saved',
+    error: hi ? 'फिर से कोशिश करें' : 'Try again',
+    blocked: hi ? 'माइक बंद है' : 'Mic blocked',
+    unavailable: hi ? 'बोलना उपलब्ध नहीं' : 'Voice unavailable'
+  };
+  const labelText = labels[visualState] || labels.idle;
+  if (lbl) lbl.textContent = labelText;
+  btn.setAttribute('aria-label', labelText);
+  if (fl) fl.setAttribute('aria-label', labelText);
+
+  const blockedLine = document.getElementById('micBlockedLine');
+  if (blockedLine) {
+    blockedLine.textContent = hi ? 'माइक बंद है। टाइपिंग काम करती है।' : 'Mic is blocked. Typing works.';
+  }
+}
+
+function checkCapability() {
+  const ua = navigator.userAgent || '';
+  if (window.self !== window.top) capabilityIssue = 'iframe';
+  else if (!window.isSecureContext) capabilityIssue = 'insecure';
+  else if (/;\s*wv\)|FBAN|FBAV|Instagram/i.test(ua)) capabilityIssue = 'webview';
+  else if (!SpeechRecognitionAPI) capabilityIssue = 'unsupported';
+  else capabilityIssue = null;
+  renderCapabilityCard();
+}
+
+function renderCapabilityCard() {
+  const card = document.getElementById('capCard');
+  const msg = document.getElementById('capCardMsg');
+  const copyBtn = document.getElementById('capCardCopyBtn');
+  const tabLink = document.getElementById('capCardTabLink');
+  if (!card || !msg) return;
+  if (!capabilityIssue) {
+    card.classList.remove('show');
+    return;
+  }
+  const hi = currentLang === 'hi';
+  const copyText = {
+    iframe: hi ? 'आवाज़ के लिए नए टैब में खोलें। नीचे टाइपिंग हमेशा काम करती है।' : 'Open in a new tab for voice. Typing below works fully.',
+    insecure: hi ? 'आवाज़ के लिए सुरक्षित (https) लिंक चाहिए। टाइपिंग पूरी तरह काम करती है।' : 'Voice needs a secure (https) link. Typing works fully.',
+    webview: hi ? 'आवाज़ के लिए Chrome में खोलें। नीचे टाइपिंग पूरी तरह काम करती है।' : 'Open in Chrome for voice. Typing below works fully.',
+    unsupported: hi ? 'यह ब्राउज़र आवाज़ सपोर्ट नहीं करता — Chrome में खोलें या नीचे टाइप करें।' : 'Open in Chrome for voice. Typing works fully.'
+  };
+  msg.textContent = copyText[capabilityIssue] || '';
+  copyBtn.style.display = (capabilityIssue === 'webview' || capabilityIssue === 'unsupported') ? 'inline-flex' : 'none';
+  copyBtn.textContent = hi ? 'लिंक कॉपी करें' : 'Copy link';
+  copyBtn.setAttribute('aria-label', copyBtn.textContent);
+
+  if (capabilityIssue === 'iframe') {
+    tabLink.style.display = 'inline-flex';
+    tabLink.href = window.location.href;
+    tabLink.textContent = hi ? 'नए टैब में खोलें' : 'Open in a new tab for voice';
+  } else {
+    tabLink.style.display = 'none';
+  }
+  card.classList.add('show');
+  setMicState('unavailable');
+}
+
+function copyAppLink() {
+  const hi = currentLang === 'hi';
+  const url = window.location.href;
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    navigator.clipboard.writeText(url).then(
+      () => showToast(hi ? 'लिंक कॉपी हो गया।' : 'Link copied.'),
+      () => showToast(hi ? 'लिंक कॉपी नहीं हो सका: ' + url : 'Copy failed: ' + url)
+    );
+  } else {
+    showToast(hi ? 'यह लिंक Chrome में खोलें: ' + url : 'Open in Chrome: ' + url);
+  }
+}
+
+async function queryPermission() {
+  if (!navigator.permissions || typeof navigator.permissions.query !== 'function') {
+    permState = 'unknown';
+    return;
+  }
+  try {
+    const status = await navigator.permissions.query({ name: 'microphone' });
+    permState = recognitionDenied ? 'denied' : (status.state || 'unknown');
+    updateMicFromPermState();
+    status.onchange = function () {
+      if (status.state === 'granted') recognitionDenied = false;
+      permState = recognitionDenied ? 'denied' : (status.state || 'unknown');
+      updateMicFromPermState();
+    };
+  } catch (e) {
+    permState = recognitionDenied ? 'denied' : 'unknown';
+  }
+}
+
+function updateMicFromPermState() {
+  if (capabilityIssue) return;
+  if (permState === 'denied' && micState !== 'listening' && micState !== 'processing' && micState !== 'speaking') {
+    setMicState('blocked');
+  } else if (permState === 'granted' && micState === 'blocked') {
+    setMicState('idle');
+  }
+}
+
 function setupRecognition() {
   if (!SpeechRecognitionAPI) return null;
   const rec = new SpeechRecognitionAPI();
   rec.continuous = false;
   rec.interimResults = false;
   rec.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
+  rec.onstart = function () {
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    setMicState('listening');
+    if (micTimeout) clearTimeout(micTimeout);
+    micTimeout = setTimeout(() => stopListening(), 8000);
+  };
   rec.onresult = function (e) {
     const result = e.results[e.results.length - 1];
     if (!result || !result.isFinal) return;
@@ -821,80 +1358,183 @@ function setupRecognition() {
     if (transcript === lastRecResult && now - lastRecTime < 1500) return;
     lastRecResult = transcript;
     lastRecTime = now;
-    stopListening();
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
+    setMicState('processing');
+    if (recognition) { try { recognition.stop(); } catch (err) {} recognition = null; }
     processInput(transcript);
   };
   rec.onerror = function (e) {
-    stopListening();
-    const micBtn = document.getElementById('micBtn');
-    micBtn.classList.add('error');
-    micBtn.classList.remove('listening', 'ok');
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
+    recognition = null;
+    const hi = currentLang === 'hi';
+    if (e.error === 'not-allowed') {
+      recognitionDenied = true;
+      permState = 'denied';
+      closeAllSheets();
+      setMicState('blocked');
+      showDeniedSheet();
+      return;
+    }
+    if (e.error === 'aborted') {
+      setMicState(permState === 'denied' ? 'blocked' : 'idle');
+      return;
+    }
+    if (e.error === 'no-speech') {
+      setDualStatus('', 'कुछ सुनाई नहीं दिया। टैप करके बोलें।', "Didn't hear anything. Tap and speak.");
+      setMicState(permState === 'denied' ? 'blocked' : 'idle');
+      return;
+    }
+    if (e.error === 'service-not-allowed') {
+      if (!window.isSecureContext) {
+        capabilityIssue = 'insecure';
+        renderCapabilityCard();
+        setDualStatus('', 'आवाज़ के लिए सुरक्षित (https) लिंक चाहिए। टाइपिंग पूरी तरह काम करती है।', 'Voice needs a secure (https) link. Typing works fully.');
+      } else {
+        setDualStatus('', 'इस ब्राउज़र में आवाज़ बंद है। टाइप करें या Chrome में खोलें।', 'Voice is blocked in this browser. Use typing or open in Chrome.');
+        setMicState('unavailable');
+      }
+      return;
+    }
     const errMap = {
-      'not-allowed': ['माइक की अनुमति दें।', 'Microphone permission denied.'],
-      'no-speech': ['कुछ सुनाई नहीं दिया।', 'No speech detected.'],
-      'network': ['नेटवर्क समस्या।', 'Network error.'],
-      'service-not-allowed': ['सेवा उपलब्ध नहीं।', 'Speech service unavailable.'],
-      'audio-capture': ['माइक नहीं मिला।', 'No microphone found.']
+      'audio-capture': ['माइक नहीं मिला, या कोई दूसरा ऐप इसे इस्तेमाल कर रहा है।', 'No microphone found, or another app is using it.'],
+      'network': ['आवाज़ के लिए इंटरनेट चाहिए। टाइपिंग ऑफ़लाइन भी चलती है।', 'Voice needs internet. Typing works offline.']
     };
-    const pair = errMap[e.error] || ['माइक में समस्या।', 'Microphone error.'];
+    const pair = errMap[e.error] || ['माइक में समस्या। नीचे टाइप करें।', 'Microphone error. Please type below.'];
     setDualStatus('', pair[0], pair[1]);
+    setMicState('error');
+    try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch (err) {}
     showRetryButton();
+    if (errorTimer) clearTimeout(errorTimer);
+    errorTimer = setTimeout(() => {
+      if (micState === 'error') setMicState(permState === 'denied' ? 'blocked' : 'idle');
+    }, 2500);
   };
   rec.onend = function () {
-    if (isListening) stopListening();
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
+    recognition = null;
+    if (micState === 'starting' || micState === 'listening') {
+      setMicState(permState === 'denied' ? 'blocked' : 'idle');
+    }
   };
   return rec;
 }
 
+function finishSpeaking() {
+  if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+  if (micState === 'speaking') {
+    setMicState(capabilityIssue ? 'unavailable' : permState === 'denied' ? 'blocked' : 'idle');
+  }
+}
+
 function speak(text) {
-  if (isMuted || !window.speechSynthesis || !text) return;
+  if (isMuted || !window.speechSynthesis || !text) {
+    finishSpeaking();
+    return;
+  }
   try {
     window.speechSynthesis.cancel();
+    if (micState !== 'blocked' && micState !== 'unavailable') {
+      setMicState('speaking');
+    }
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
     utter.rate = 0.95;
+    if (speakTimer) clearTimeout(speakTimer);
+    speakTimer = setTimeout(() => {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+      finishSpeaking();
+    }, 5000);
+    utter.onend = finishSpeaking;
+    utter.onerror = finishSpeaking;
     window.speechSynthesis.speak(utter);
-  } catch (e) {}
+  } catch (e) {
+    finishSpeaking();
+  }
 }
 
 function toggleMic() {
-  if (isListening) {
+  if (micState === 'processing' || micState === 'speaking') return;
+  if (micState === 'listening' || micState === 'starting') {
     stopListening();
     return;
   }
-  if (!SpeechRecognitionAPI) {
-    setDualStatus('', 'यह ब्राउज़र बोलना सपोर्ट नहीं करता। नीचे टाइप करें।', 'Voice not supported in this browser. Please type below.');
+  if (capabilityIssue) {
+    renderCapabilityCard();
+    return;
+  }
+  if (micState === 'blocked' || permState === 'denied') {
+    showDeniedSheet();
+    return;
+  }
+  if (!primed && permState !== 'granted') {
+    showPrimerSheet();
     return;
   }
   startListening();
 }
 
 function startListening() {
-  if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
+  if (capabilityIssue || micState === 'speaking') return;
+  if (window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+  if (errorTimer) { clearTimeout(errorTimer); errorTimer = null; }
+  micVisualSaved = false;
   recognition = setupRecognition();
-  if (!recognition) return;
-  isListening = true;
-  const micBtn = document.getElementById('micBtn');
-  micBtn.classList.add('listening');
-  micBtn.classList.remove('ok', 'error');
-  document.getElementById('micHint').textContent = currentLang === 'hi' ? 'सुन रहा हूँ...' : 'Listening...';
+  if (!recognition) {
+    capabilityIssue = 'unsupported';
+    renderCapabilityCard();
+    return;
+  }
+  setMicState('starting');
+  if (watchdogTimer) clearTimeout(watchdogTimer);
+  watchdogTimer = setTimeout(() => {
+    if (micState === 'starting') {
+      if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+      setMicState('error');
+      setDualStatus('', 'माइक शुरू नहीं हुआ। फिर से कोशिश करें।', "Mic didn't start.");
+      try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch (e) {}
+      showRetryButton();
+    }
+  }, 4000);
   try {
     recognition.start();
   } catch (e) {
-    stopListening();
-    return;
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    recognition = null;
+    setMicState(permState === 'denied' ? 'blocked' : 'error');
   }
-  micTimeout = setTimeout(() => stopListening(), 8000);
 }
 
 function stopListening() {
-  isListening = false;
+  if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
   if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
   if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; }
-  const micBtn = document.getElementById('micBtn');
-  micBtn.classList.remove('listening');
-  document.getElementById('micHint').textContent = LABELS[currentLang].micHint;
+  if (micState === 'listening' || micState === 'starting') {
+    setMicState(permState === 'denied' ? 'blocked' : 'idle');
+  }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
+    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+    finishSpeaking();
+    if (micState === 'listening' || micState === 'starting') {
+      setMicState(permState === 'denied' ? 'blocked' : 'idle');
+    }
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+  if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+});
 
 function showRetryButton() {
   const actions = document.getElementById('statusActions');
@@ -902,37 +1542,178 @@ function showRetryButton() {
   const btn = document.createElement('button');
   btn.className = 'btn-retry';
   btn.textContent = currentLang === 'hi' ? 'फिर से बोलें' : 'Retry';
-  btn.onclick = function () { actions.replaceChildren(); toggleMic(); };
+  btn.setAttribute('aria-label', btn.textContent);
+  btn.onclick = function () { actions.replaceChildren(); startListening(); };
   actions.appendChild(btn);
 }
 
 function muteChanged() {
   isMuted = document.getElementById('muteChk').checked;
-  document.getElementById('muteLabel').textContent = isMuted ? '🔇' : '🔊';
-  if (isMuted && window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
+  const toggle = document.getElementById('muteToggle');
+  if (toggle) toggle.classList.toggle('muted', isMuted);
+  if (isMuted && window.speechSynthesis) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    finishSpeaking();
+  }
+}
+
+function renderSheetsLanguage() {
+  const hi = currentLang === 'hi';
+  const pt = document.getElementById('primerTitle');
+  const pb = document.getElementById('primerBody');
+  const pa = document.getElementById('primerAllowBtn');
+  const pty = document.getElementById('primerTypeBtn');
+  if (pt) {
+    pt.textContent = hi ? 'दुकानदार को माइक चाहिए' : 'Dukandhar needs your mic';
+    pb.textContent = hi
+      ? 'Chrome आपकी आवाज़ को टेक्स्ट में बदलने के लिए अपनी स्पीच सेवा उपयोग करता है, इसलिए इंटरनेट चाहिए। दुकानदार कोई रिकॉर्डिंग नहीं रखता।'
+      : 'Chrome turns your voice into text using its speech service, so it needs internet. Dukandhar keeps no recordings.';
+    pa.textContent = hi ? 'माइक चालू करें' : 'Allow mic';
+    pty.textContent = hi ? 'टाइप करें' : 'Type instead';
+  }
+  const dt = document.getElementById('deniedTitle');
+  if (dt) {
+    dt.textContent = hi ? 'माइक की अनुमति बंद है' : 'Mic permission is blocked';
+    document.getElementById('deniedSub').textContent = hi ? 'नीचे टाइपिंग पूरी तरह काम करती है।' : 'Mic is blocked. Typing works.';
+    document.getElementById('deniedStep1').textContent = hi ? 'एड्रेस बार के बाईं ओर आइकन पर टैप करें' : 'Tap the icon left of the address bar';
+    document.getElementById('deniedStep2').textContent = hi ? 'Permissions → Microphone → Allow चुनें' : 'Permissions, then Microphone, then Allow';
+    document.getElementById('deniedStep3').textContent = hi ? 'वापस आकर "फिर से जाँचें" दबाएँ' : 'Come back and tap "Check again"';
+    document.getElementById('checkAgainBtn').textContent = hi ? 'फिर से जाँचें' : 'Check again';
+    document.getElementById('deniedTypeBtn').textContent = hi ? 'टाइप करें' : 'Type instead';
+  }
+}
+
+function showPrimerSheet() {
+  renderSheetsLanguage();
+  document.getElementById('sheetBackdrop').classList.add('show');
+  document.getElementById('primerSheet').classList.add('show');
+}
+
+function primerAllow() {
+  try { localStorage.setItem('dukandhar_primed', '1'); } catch (e) {}
+  primed = true;
+  closeAllSheets();
+  startListening();
+}
+
+function primerTypeInstead() {
+  closeAllSheets();
+  document.getElementById('textInput').focus();
+}
+
+function showDeniedSheet() {
+  renderSheetsLanguage();
+  document.getElementById('sheetBackdrop').classList.add('show');
+  document.getElementById('deniedSheet').classList.add('show');
+}
+
+function deniedTypeInstead() {
+  closeAllSheets();
+  document.getElementById('textInput').focus();
+}
+
+function closeAllSheets() {
+  document.getElementById('sheetBackdrop').classList.remove('show');
+  ['primerSheet', 'deniedSheet', 'confirmOverlay'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('show');
+  });
+}
+
+function checkAgain() {
+  const btn = document.getElementById('checkAgainBtn');
+  const onStillDenied = () => {
+    btn.classList.remove('shake');
+    void btn.offsetWidth;
+    btn.classList.add('shake');
+    try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch (e) {}
+  };
+  if (!navigator.permissions || typeof navigator.permissions.query !== 'function') {
+    onStillDenied();
+    return;
+  }
+  navigator.permissions.query({ name: 'microphone' }).then(status => {
+    permState = status.state;
+    if (status.state === 'granted') {
+      recognitionDenied = false;
+      closeAllSheets();
+      setMicState('idle');
+      startListening();
+    } else {
+      onStillDenied();
+    }
+  }).catch(onStillDenied);
+}
+
+function startHintRotation() {
+  if (hintTimer) clearInterval(hintTimer);
+  const el = document.getElementById('micHintRotate');
+  if (!el) return;
+  const list = HINTS_LIST[currentLang] || HINTS_LIST.hi;
+  el.textContent = list[hintIdx % list.length];
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) return;
+  hintTimer = setInterval(() => {
+    el.classList.add('fading');
+    setTimeout(() => {
+      hintIdx = (hintIdx + 1) % list.length;
+      const curList = HINTS_LIST[currentLang] || HINTS_LIST.hi;
+      el.textContent = curList[hintIdx % curList.length];
+      el.classList.remove('fading');
+    }, 250);
+  }, 4000);
 }
 
 /* ===== UI ===== */
 
 let appState;
+let prevTodayTotal = null;
+let countUpRaf = null;
+let toastTimer = null;
 
 function renderStatus() {
+  const area = document.getElementById('statusArea');
+  const heardBubble = document.getElementById('statusHeardBubble');
+  const heardLabel = document.getElementById('statusHeardLabel');
   const heardEl = document.getElementById('statusHeard');
   const replyEl = document.getElementById('statusReply');
+  if (area) area.classList.toggle('pending', !!(appState && appState.pending));
   if (!lastStatus) {
-    heardEl.textContent = '';
-    replyEl.textContent = '';
+    if (heardBubble) heardBubble.style.display = 'none';
+    if (replyEl) replyEl.textContent = '';
     return;
   }
-  heardEl.textContent = lastStatus.heard
-    ? (currentLang === 'hi' ? 'सुना: ' : 'Heard: ') + lastStatus.heard
-    : '';
+  if (heardBubble) {
+    if (lastStatus.heard) {
+      heardBubble.style.display = 'block';
+      if (heardLabel) heardLabel.textContent = currentLang === 'hi' ? 'सुना:' : 'Heard:';
+      heardEl.textContent = lastStatus.heard;
+    } else {
+      heardBubble.style.display = 'none';
+      heardEl.textContent = '';
+    }
+  }
   replyEl.textContent = currentLang === 'hi' ? lastStatus.hi : lastStatus.en;
 }
 
 function setDualStatus(heard, hiReply, enReply) {
   lastStatus = { heard, hi: hiReply, en: enReply };
   renderStatus();
+}
+
+function floatSavedChip(amount) {
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduceMotion) return;
+  const micBtn = document.getElementById('micBtn');
+  if (!micBtn) return;
+  const r = micBtn.getBoundingClientRect();
+  const chip = document.createElement('div');
+  chip.className = 'float-chip';
+  chip.textContent = '+₹' + amount;
+  chip.style.left = (r.left + r.width / 2) + 'px';
+  chip.style.top = (r.top + 8) + 'px';
+  document.body.appendChild(chip);
+  setTimeout(() => chip.remove(), 700);
 }
 
 function processInput(text) {
@@ -965,16 +1746,25 @@ function processInput(text) {
 
   renderActions();
   renderAll();
-  speak(result.reply);
-
-  const micBtn = document.getElementById('micBtn');
-  if (result.ok) {
-    micBtn.classList.add('ok');
-    micBtn.classList.remove('error');
-    setTimeout(() => micBtn.classList.remove('ok'), 1500);
-  }
-
   checkChipDone(result.flow);
+
+  if (result.ok) {
+    micVisualSaved = true;
+    try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) {}
+    if (result.flow === 'giveaway' && result.state.giveaways.length > prevState.giveaways.length) {
+      const added = result.state.giveaways[result.state.giveaways.length - 1];
+      if (added) floatSavedChip(added.amount);
+    }
+    if (savedTimer) clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => {
+      micVisualSaved = false;
+      setMicState(micState);
+    }, 1500);
+  }
+  speak(result.reply);
+  if (micState === 'processing') {
+    setMicState(capabilityIssue ? 'unavailable' : permState === 'denied' ? 'blocked' : 'idle');
+  }
 }
 
 function submitText() {
@@ -995,18 +1785,21 @@ function doUndo() {
   renderAll();
   renderActions();
   setDualStatus('', 'वापस किया।', 'Undone.');
+  showToast(currentLang === 'hi' ? 'आखिरी काम वापस किया।' : 'Undone.');
   document.getElementById('undoBtn').disabled = undoStack.length === 0;
 }
 
 function showResetConfirm() {
-  document.getElementById('confirmOverlay').style.display = 'flex';
   document.getElementById('confirmMsg').textContent = LABELS[currentLang].confirmMsg;
+  document.getElementById('confirmSub').textContent = currentLang === 'hi' ? 'सिखाए गए नाम और आज की एंट्री हट जाएँगी।' : 'Clears saved entries and taught names.';
   document.getElementById('confirmYes').textContent = LABELS[currentLang].confirmYes;
   document.getElementById('confirmNo').textContent = LABELS[currentLang].confirmNo;
+  document.getElementById('sheetBackdrop').classList.add('show');
+  document.getElementById('confirmOverlay').classList.add('show');
 }
 
 function hideResetConfirm() {
-  document.getElementById('confirmOverlay').style.display = 'none';
+  closeAllSheets();
 }
 
 function doReset() {
@@ -1017,11 +1810,13 @@ function doReset() {
   undoStack = [];
   dismissedLate = new Set();
   chipsDone = new Set();
+  prevTodayTotal = null;
   saveState(appState);
   renderAll();
   renderActions();
   renderChips();
   setDualStatus('', 'रीसेट हो गया।', 'Reset done.');
+  showToast(currentLang === 'hi' ? 'डेमो रीसेट हो गया।' : 'Demo reset.');
   document.getElementById('undoBtn').disabled = true;
 }
 
@@ -1042,11 +1837,28 @@ function renderGiveawayCard() {
   const todayEl = document.getElementById('giveawayToday');
   todayEl.textContent = '';
   const amtSpan = document.createElement('span');
-  amtSpan.textContent = '₹' + todayTotal;
-  todayEl.appendChild(amtSpan);
   const smallEl = document.createElement('small');
   smallEl.textContent = currentLang === 'hi' ? ' आज' : ' today';
+  todayEl.appendChild(amtSpan);
   todayEl.appendChild(smallEl);
+
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const startVal = (prevTodayTotal !== null && prevTodayTotal !== todayTotal && !reduceMotion) ? prevTodayTotal : todayTotal;
+  prevTodayTotal = todayTotal;
+  if (countUpRaf) { cancelAnimationFrame(countUpRaf); countUpRaf = null; }
+  if (startVal === todayTotal) {
+    amtSpan.textContent = '₹' + todayTotal;
+  } else {
+    const t0 = performance.now();
+    const dur = 400;
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      const cur = Math.round(startVal + (todayTotal - startVal) * p);
+      amtSpan.textContent = '₹' + cur;
+      if (p < 1) countUpRaf = requestAnimationFrame(tick);
+    };
+    countUpRaf = requestAnimationFrame(tick);
+  }
 
   const barsRow = document.getElementById('barsRow');
   barsRow.replaceChildren();
@@ -1056,12 +1868,22 @@ function renderGiveawayCard() {
   bars.forEach(b => {
     const col = document.createElement('div');
     col.className = 'bar-col';
-    const bar = document.createElement('div');
-    bar.className = 'bar';
-    bar.style.height = Math.max(2, (b.total / maxBar) * 44) + 'px';
-    bar.title = `${b.day}: ₹${b.total}`;
-    if (b.daysAgo === 0) bar.style.background = '#388E3C';
-    col.appendChild(bar);
+    const track = document.createElement('div');
+    track.className = 'bar-track';
+    if (b.total === 0) {
+      const dot = document.createElement('div');
+      dot.className = 'bar-dot';
+      dot.title = `${b.day}: ₹0`;
+      track.appendChild(dot);
+    } else {
+      const bar = document.createElement('div');
+      bar.className = 'bar' + (b.daysAgo === 0 ? ' today' : '');
+      const ratio = Math.max(0.1, b.total / maxBar);
+      bar.style.transform = `scaleY(${ratio.toFixed(3)})`;
+      bar.title = `${b.day}: ₹${b.total}`;
+      track.appendChild(bar);
+    }
+    col.appendChild(track);
     const label = document.createElement('div');
     label.className = 'bar-label';
     const dayDate = localDateFromStr(b.day);
@@ -1069,6 +1891,24 @@ function renderGiveawayCard() {
     col.appendChild(label);
     barsRow.appendChild(col);
   });
+
+  // Visual equation chain
+  const chain = document.getElementById('eqChain');
+  if (chain) {
+    chain.replaceChildren();
+    const mk = (cls, txt) => {
+      const s = document.createElement('span');
+      s.className = cls;
+      s.textContent = txt;
+      return s;
+    };
+    chain.appendChild(mk('eq-pill', '₹' + wt));
+    chain.appendChild(mk('eq-op', '÷ 7'));
+    chain.appendChild(mk('eq-op', '× 30'));
+    chain.appendChild(mk('eq-op', '='));
+    chain.appendChild(mk('eq-month', '₹' + me));
+    chain.appendChild(mk('eq-month-lbl', currentLang === 'hi' ? 'महीने का नुकसान (अंदाज़ा)' : 'monthly loss (estimate)'));
+  }
 
   const estEl = document.getElementById('estimateLine');
   estEl.textContent = `₹${wt} / 7 × 30 = ₹${me} (${currentLang === 'hi' ? 'महीने का अंदाज़ा' : 'month estimate'})`;
@@ -1085,38 +1925,75 @@ function renderLateCard() {
   if (visible.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = currentLang === 'hi' ? '🎉 कोई लेट नहीं!' : '🎉 No one is late!';
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z');
+    svg.appendChild(p);
+    empty.appendChild(svg);
+    const span = document.createElement('span');
+    span.textContent = currentLang === 'hi'
+      ? 'कोई लेट नहीं — सभी समय पर आ रहे हैं!'
+      : 'Everyone is on time — no one is late!';
+    empty.appendChild(span);
     container.appendChild(empty);
     return;
   }
 
   visible.forEach(c => {
-    const card = document.createElement('div');
-    card.className = 'late-card';
+    const row = document.createElement('div');
+    row.className = 'late-person';
+
+    const av = document.createElement('div');
+    av.className = 'late-avatar';
+    av.setAttribute('aria-hidden', 'true');
+    av.textContent = (c.name || '?').trim().charAt(0).toUpperCase();
+    row.appendChild(av);
+
+    const col = document.createElement('div');
+    col.className = 'late-info-col';
     const name = document.createElement('div');
     name.className = 'late-name';
     name.textContent = c.name;
-    card.appendChild(name);
+    col.appendChild(name);
+
     const info = document.createElement('div');
     info.className = 'late-info';
     info.textContent = currentLang === 'hi'
-      ? `${c.daysSince} दिन से नहीं आए (हमेशा ${c.gap} दिन में आते हैं)`
-      : `${c.daysSince} days away (usually every ${c.gap} days)`;
-    card.appendChild(info);
+      ? `${c.daysSince} दिन से नहीं आए · हमेशा ${c.gap} दिन में`
+      : `${c.daysSince} days away · usually every ${c.gap} days`;
+    col.appendChild(info);
+
+    const mTrack = document.createElement('div');
+    mTrack.className = 'late-meter-track';
+    const mFill = document.createElement('div');
+    const over = c.daysSince > c.gap;
+    mFill.className = 'late-meter-fill' + (over ? ' over' : '');
+    const ratio = Math.min(1, c.daysSince / Math.max(c.gap, 1));
+    mFill.style.transform = `scaleX(${ratio.toFixed(3)})`;
+    mTrack.appendChild(mFill);
+    col.appendChild(mTrack);
+    row.appendChild(col);
+
     const actions = document.createElement('div');
     actions.className = 'late-actions';
     const callBtn = document.createElement('button');
     callBtn.className = 'btn-call';
     callBtn.textContent = currentLang === 'hi' ? '📞 कॉल (डेमो)' : '📞 Call (demo)';
+    callBtn.setAttribute('aria-label', callBtn.textContent + ' ' + c.name);
     callBtn.onclick = function () { showToast(currentLang === 'hi' ? 'डेमो है, कोई कॉल नहीं किया गया।' : 'Demo only, no call made.'); };
     actions.appendChild(callBtn);
+
     const dismissBtn = document.createElement('button');
     dismissBtn.className = 'btn-dismiss';
     dismissBtn.textContent = currentLang === 'hi' ? 'हटाओ' : 'Dismiss';
+    dismissBtn.setAttribute('aria-label', dismissBtn.textContent + ' ' + c.name);
     dismissBtn.onclick = function () { dismissedLate.add(c.id); renderLateCard(); };
     actions.appendChild(dismissBtn);
-    card.appendChild(actions);
-    container.appendChild(card);
+
+    row.appendChild(actions);
+    container.appendChild(row);
   });
 }
 
@@ -1127,19 +2004,34 @@ function renderLearnedCard() {
   if (taught.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = currentLang === 'hi' ? '✨ अभी कुछ नहीं सीखा' : '✨ Nothing learned yet';
+    empty.textContent = currentLang === 'hi'
+      ? 'अभी कुछ नहीं सीखा — बोलें "चश्मे वाले अंकल आए"'
+      : 'Nothing learned yet — say "chashme wale uncle aaye"';
     container.appendChild(empty);
     return;
   }
+  const wrap = document.createElement('div');
+  wrap.className = 'learned-chips';
   taught.forEach(t => {
     const item = document.createElement('div');
     item.className = 'learned-item';
+    item.setAttribute('aria-label', t.alias + ' → ' + t.name);
     const b = document.createElement('b');
     b.textContent = t.alias;
     item.appendChild(b);
-    item.appendChild(document.createTextNode(' → ' + t.name));
-    container.appendChild(item);
+    const arrSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    arrSvg.setAttribute('viewBox', '0 0 24 24');
+    arrSvg.setAttribute('aria-hidden', 'true');
+    const arrP = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    arrP.setAttribute('d', 'M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z');
+    arrSvg.appendChild(arrP);
+    item.appendChild(arrSvg);
+    const nm = document.createElement('span');
+    nm.textContent = t.name;
+    item.appendChild(nm);
+    wrap.appendChild(item);
   });
+  container.appendChild(wrap);
 }
 
 function renderActions() {
@@ -1152,30 +2044,36 @@ function renderActions() {
     appState.customers.forEach(c => {
       const btn = document.createElement('button');
       btn.className = 'btn-customer';
+      btn.setAttribute('data-initial', (c.name || '?').trim().charAt(0).toUpperCase());
       btn.textContent = c.name;
+      btn.setAttribute('aria-label', c.name);
       btn.onclick = function () { processInput(c.name); };
       actions.appendChild(btn);
     });
     const cancel = document.createElement('button');
     cancel.className = 'btn-cancel';
     cancel.textContent = currentLang === 'hi' ? 'रद्द' : 'Cancel';
+    cancel.setAttribute('aria-label', cancel.textContent);
     cancel.onclick = function () { processInput('nahi'); };
     actions.appendChild(cancel);
   } else if (pending.type === 'WHO' && pending.candidateId) {
     const yes = document.createElement('button');
     yes.className = 'btn-confirm';
     yes.textContent = currentLang === 'hi' ? 'हाँ' : 'Yes';
+    yes.setAttribute('aria-label', yes.textContent);
     yes.onclick = function () { processInput('haan'); };
     actions.appendChild(yes);
     const no = document.createElement('button');
     no.className = 'btn-cancel';
     no.textContent = currentLang === 'hi' ? 'नहीं' : 'No';
+    no.setAttribute('aria-label', no.textContent);
     no.onclick = function () { processInput('nahi'); };
     actions.appendChild(no);
   } else if (pending.type === 'AMOUNT') {
     const cancel = document.createElement('button');
     cancel.className = 'btn-cancel';
     cancel.textContent = currentLang === 'hi' ? 'रद्द' : 'Cancel';
+    cancel.setAttribute('aria-label', cancel.textContent);
     cancel.onclick = function () { processInput('nahi'); };
     actions.appendChild(cancel);
   }
@@ -1185,7 +2083,8 @@ function showToast(msg) {
   const toast = document.getElementById('toast');
   toast.textContent = msg;
   toast.classList.add('show');
-  setTimeout(() => toast.classList.remove('show'), 2500);
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
 }
 
 /* ===== CHIPS ===== */
@@ -1209,18 +2108,40 @@ const CHIP_DATA = {
 
 function renderChips() {
   const container = document.getElementById('chipsContainer');
+  const progEl = document.getElementById('stepperProgress');
+  const banner = document.getElementById('stepperBanner');
   container.replaceChildren();
-  CHIP_DATA[currentLang].forEach(cd => {
+  const data = CHIP_DATA[currentLang];
+  const doneCount = data.filter(cd => chipsDone.has(cd.num)).length;
+  const nextCd = data.find(cd => !chipsDone.has(cd.num));
+  if (progEl) progEl.textContent = `${doneCount}/${data.length}`;
+
+  data.forEach(cd => {
+    const done = chipsDone.has(cd.num);
+    const isNext = nextCd && cd.num === nextCd.num;
     const chip = document.createElement('button');
-    chip.className = 'chip' + (chipsDone.has(cd.num) ? ' done' : '');
+    chip.className = 'chip step-row' + (done ? ' done' : isNext ? ' next' : '');
+    chip.setAttribute('aria-label', cd.num + ': ' + cd.text);
     const numSpan = document.createElement('span');
     numSpan.className = 'chip-num';
-    numSpan.textContent = chipsDone.has(cd.num) ? '✓' : String(cd.num);
+    numSpan.textContent = done ? '✓' : String(cd.num);
     chip.appendChild(numSpan);
-    chip.appendChild(document.createTextNode(cd.text));
+    const txtSpan = document.createElement('span');
+    txtSpan.className = 'chip-text';
+    txtSpan.textContent = cd.text;
+    chip.appendChild(txtSpan);
     chip.onclick = function () { processInput(cd.text); };
     container.appendChild(chip);
   });
+
+  if (banner) {
+    if (doneCount === data.length) {
+      banner.style.display = 'block';
+      banner.textContent = currentLang === 'hi' ? 'सभी पाँच हो गए!' : 'All five done';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
 }
 
 function checkChipDone(flow) {
@@ -1238,11 +2159,9 @@ function checkChipDone(flow) {
 const LABELS = {
   hi: {
     tagline: 'आपकी दुकान की छोटी सी याददाश्त',
-    micHint: 'टैप करें और बोलें',
-    micAria: 'टैप करें और बोलें',
     send: 'भेजें',
     placeholder: 'यहाँ लिखें...',
-    chipsTitle: '▶ गाइड डेमो — क्रम से करें (3 के बाद Sharma ji चुनें):',
+    chipsTitle: '▶ गाइड डेमो — क्रम से करें:',
     giveawayTitle: 'छूट / दान',
     lateTitle: 'लेट ग्राहक',
     learnedTitle: 'सीखे हुए शब्द',
@@ -1251,15 +2170,14 @@ const LABELS = {
     sessionNote: 'केवल इस सत्र के लिए सेव किया गया',
     confirmMsg: 'सब रीसेट करें?',
     confirmYes: 'हाँ',
-    confirmNo: 'नहीं'
+    confirmNo: 'नहीं',
+    muteLabel: 'आवाज़'
   },
   en: {
     tagline: "Your shop's little memory",
-    micHint: 'Tap and speak',
-    micAria: 'Tap and speak',
     send: 'Send',
     placeholder: 'Type here...',
-    chipsTitle: '▶ Guided demo — tap in order (after 3, tap Sharma ji):',
+    chipsTitle: '▶ Guided demo — tap in order:',
     giveawayTitle: 'Given Away',
     lateTitle: 'Late Regulars',
     learnedTitle: 'Words Learned',
@@ -1268,7 +2186,8 @@ const LABELS = {
     sessionNote: 'Saved for this session only',
     confirmMsg: 'Reset everything?',
     confirmYes: 'Yes',
-    confirmNo: 'No'
+    confirmNo: 'No',
+    muteLabel: 'Sound'
   }
 };
 
@@ -1276,11 +2195,15 @@ function switchLang(lang) {
   currentLang = lang;
   document.getElementById('btnHi').classList.toggle('active', lang === 'hi');
   document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+  const ls = document.getElementById('langSwitch');
+  if (ls) {
+    ls.classList.toggle('en', lang === 'en');
+    ls.classList.toggle('hi', lang !== 'en');
+  }
   const L = LABELS[lang];
   document.getElementById('tagline').textContent = L.tagline;
-  document.getElementById('micHint').textContent = isListening ? (lang === 'hi' ? 'सुन रहा हूँ...' : 'Listening...') : L.micHint;
-  document.getElementById('micBtn').setAttribute('aria-label', L.micAria);
   document.getElementById('sendBtn').textContent = L.send;
+  document.getElementById('sendBtn').setAttribute('aria-label', L.send);
   document.getElementById('textInput').placeholder = L.placeholder;
   document.getElementById('chipsTitle').textContent = L.chipsTitle;
   document.getElementById('giveawayTitle').textContent = L.giveawayTitle;
@@ -1292,7 +2215,13 @@ function switchLang(lang) {
   document.getElementById('confirmMsg').textContent = L.confirmMsg;
   document.getElementById('confirmYes').textContent = L.confirmYes;
   document.getElementById('confirmNo').textContent = L.confirmNo;
+  const ml = document.getElementById('muteLabel');
+  if (ml) ml.textContent = L.muteLabel;
   document.documentElement.lang = lang;
+  setMicState(micState);
+  renderCapabilityCard();
+  renderSheetsLanguage();
+  startHintRotation();
   renderStatus();
   renderActions();
   renderChips();
@@ -1301,17 +2230,82 @@ function switchLang(lang) {
 
 /* ===== INIT ===== */
 
+function applyForceHook() {
+  const force = new URLSearchParams(location.search).get('force');
+  if (!force) return false;
+  if (force === 'primer') {
+    setMicState('idle');
+    setTimeout(showPrimerSheet, 50);
+  } else if (force === 'listening') {
+    setMicState('listening');
+  } else if (force === 'saved') {
+    micVisualSaved = true;
+    setMicState('saved');
+    setDualStatus('तीन रुपये छोड़े', 'लिख लिया, 3 रुपये।', 'Noted: ₹3 given away.');
+  } else if (force === 'blocked') {
+    permState = 'denied';
+    recognitionDenied = true;
+    setMicState('blocked');
+  } else if (force === 'denied') {
+    permState = 'denied';
+    recognitionDenied = true;
+    setMicState('blocked');
+    setTimeout(showDeniedSheet, 50);
+  } else if (force === 'unsupported' || force === 'insecure' || force === 'webview' || force === 'iframe') {
+    capabilityIssue = force;
+    renderCapabilityCard();
+  } else if (force === 'pending-who') {
+    appState = {
+      ...appState,
+      pending: { type: 'WHO', phrase: 'चश्मे वाले अंकल', candidateId: null }
+    };
+    setDualStatus('चश्मे वाले अंकल आए', 'कौन थे? नीचे से चुनिए।', 'Who was it? Choose below.');
+    renderActions();
+  } else if (force === 'confirm') {
+    appState = {
+      ...appState,
+      pending: { type: 'WHO', phrase: 'चश्मे वाले अंकल', candidateId: 'c2' }
+    };
+    setDualStatus('Sharma ji', 'चश्मे वाले अंकल यानी Sharma ji?', 'chashme wale uncle means Sharma ji?');
+    renderActions();
+  }
+  return true;
+}
+
 function init() {
-  appState = loadState();
-  appState.pending = null;
-  if (!storageAvailable) {
-    document.getElementById('sessionNote').style.display = 'block';
+  const force = new URLSearchParams(location.search).get('force');
+  if (force) {
+    // Forced screenshot mode: never read or write localStorage
+    appState = makeSeed(getToday());
+    appState.pending = null;
+  } else {
+    appState = loadState();
+    appState.pending = null;
+    if (!storageAvailable) {
+      document.getElementById('sessionNote').style.display = 'block';
+    }
   }
   setDualStatus('', 'बोलें या नीचे से चुनें।', 'Tap mic or pick a chip below.');
   switchLang('hi');
+  if (!force) {
+    checkCapability();
+    queryPermission();
+  } else {
+    applyForceHook();
+  }
+
   document.getElementById('textInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); submitText(); }
   });
+
+  const heroMic = document.getElementById('micBtn');
+  const floatMic = document.getElementById('floatingMic');
+  if (heroMic && floatMic && 'IntersectionObserver' in window) {
+    const obs = new IntersectionObserver(entries => {
+      floatMic.classList.toggle('show', !entries[0].isIntersecting);
+    }, { threshold: 0.1 });
+    obs.observe(heroMic);
+  }
 
   if (location.search.includes('test')) {
     runTests();

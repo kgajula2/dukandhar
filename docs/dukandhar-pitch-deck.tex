@@ -1,0 +1,419 @@
+% !TEX program = xelatex
+% Dukandhar (दुकानदार) — Pitch Deck & Technical Documentation
+% Compile with: xelatex dukandhar-pitch-deck.tex (twice for overlays/TOC)
+% Works cleanly on Overleaf (XeLaTeX / LuaLaTeX) and includes pdflatex fallback macros.
+
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+  \newcommand{\hi}[1]{\textit{(Hindi UI prompt)}}
+  \newcommand{\rs}{Rs.}
+\else
+  \usepackage{fontspec}
+  \usepackage{polyglossia}
+  \setmainlanguage{english}
+  % Uses Noto Sans / Arial fallback if Noto Sans Devanagari is installed
+  \IfFontExistsTF{Noto Sans Devanagari}{
+    \newfontfamily\devanagarifont[Script=Devanagari]{Noto Sans Devanagari}
+    \newcommand{\hi}[1]{{\devanagarifont #1}}
+  }{
+    \newcommand{\hi}[1]{#1}
+  }
+  \newcommand{\rs}{\textcurrency{}Rs.\,}
+  \IfFontExistsTF{Segoe UI}{
+    \setsansfont{Segoe UI}
+  }{}
+  % Better rupee symbol if supported by font
+  \renewcommand{\rs}{₹}
+\fi
+
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,calc}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{xcolor}
+
+% Dukandhar Brand Palette
+\definecolor{CreamBg}{HTML}{FBF5E6}
+\definecolor{PaperWhite}{HTML}{FFFDF7}
+\definecolor{DeepGreen}{HTML}{0F5B3A}
+\definecolor{DarkGreen}{HTML}{0B3D2A}
+\definecolor{LightGreen}{HTML}{1E8A5A}
+\definecolor{PaleGreen}{HTML}{E6F2EC}
+\definecolor{Marigold}{HTML}{F4A91F}
+\definecolor{ChiliRed}{HTML}{C8402F}
+\definecolor{InkDark}{HTML}{1E2A24}
+\definecolor{MutedGray}{HTML}{6B756E}
+\definecolor{BorderWarm}{HTML}{E0D8C8}
+
+% Beamer Theme Configuration
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{background canvas}{bg=CreamBg}
+\setbeamercolor{normal text}{fg=InkDark}
+\setbeamercolor{frametitle}{fg=PaperWhite,bg=DeepGreen}
+\setbeamercolor{title}{fg=PaperWhite}
+\setbeamercolor{subtitle}{fg=Marigold}
+\setbeamercolor{structure}{fg=DeepGreen}
+\setbeamercolor{item}{fg=DeepGreen}
+\setbeamercolor{block title}{bg=DeepGreen,fg=PaperWhite}
+\setbeamercolor{block body}{bg=PaperWhite,fg=InkDark}
+\setbeamercolor{block title alerted}{bg=ChiliRed,fg=PaperWhite}
+\setbeamercolor{block body alerted}{bg=PaperWhite,fg=InkDark}
+\setbeamercolor{block title example}{bg=Marigold,fg=InkDark}
+\setbeamercolor{block body example}{bg=PaperWhite,fg=InkDark}
+
+\setbeamertemplate{frametitle}{
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=1.05cm,dp=0.28cm,leftskip=0.6cm]{frametitle}
+    \usebeamerfont{frametitle}\bfseries\insertframetitle
+  \end{beamercolorbox}
+}
+
+\setbeamertemplate{footline}{
+  \leavevmode
+  \hbox{%
+    \begin{beamercolorbox}[wd=.65\paperwidth,ht=2.4ex,dp=1ex,leftskip=0.6cm]{author in head/foot}%
+      \color{MutedGray}\scriptsize Dukandhar (\hi{दुकानदार}) — India Runs on Voice (Scaler $\times$ Wispr Flow)
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.35\paperwidth,ht=2.4ex,dp=1ex,right,rightskip=0.6cm]{date in head/foot}%
+      \color{MutedGray}\scriptsize Slide \insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }
+}
+
+\newcommand{\cardbox}[3]{%
+  \begin{tikzpicture}
+    \node[draw=BorderWarm,fill=PaperWhite,rounded corners=8pt,inner sep=10pt,text width=#1,align=left] (b) {
+      {\color{DeepGreen}\bfseries #2}\\[4pt]
+      {\small\color{InkDark} #3}
+    };
+  \end{tikzpicture}%
+}
+
+\title{Dukandhar (\hi{दुकानदार})}
+\subtitle{Voice-First Assistant for Busy Indian Kirana Store Owners}
+\author{India Runs on Voice Hackathon (Scaler $\times$ Wispr Flow)}
+\date{Live: \texttt{https://dukandhar-kgajula2.web.app} \quad|\quad GitHub: \texttt{kgajula2/dukandhar}}
+
+\begin{document}
+
+% ==============================================================================
+% SLIDE 1: COVER
+% ==============================================================================
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[DeepGreen] (current page.north west) rectangle ([yshift=-4.3cm]current page.north east);
+  \fill[Marigold] ([yshift=-4.3cm]current page.north west) rectangle ([yshift=-4.45cm]current page.north east);
+\end{tikzpicture}
+\vspace{0.3cm}
+\begin{columns}[T]
+  \begin{column}{0.68\textwidth}
+    {\color{Marigold}\bfseries\small INDIA RUNS ON VOICE — PROJECT PITCH \& DOCUMENTATION}\\[6pt]
+    {\color{PaperWhite}\Huge\bfseries Dukandhar \hi{दुकानदार}}\\[6pt]
+    {\color{PaleGreen}\large Your shop's little memory — \hi{आपकी दुकान की छोटी सी याददाश्त}}\\[1.3cm]
+    {\color{InkDark}\normalsize
+    A zero-login, offline-ready, single-file voice assistant helping kirana shopkeepers catch small daily cash giveaways, retain regular customers, and teach spoken customer nicknames once.}
+    \vspace{0.5cm}
+
+    \begin{tabular}{@{}ll@{}}
+      \textbf{Live Web App:} & \texttt{https://dukandhar-kgajula2.web.app} \\
+      \textbf{Source Code:}  & \texttt{https://github.com/kgajula2/dukandhar} \\
+      \textbf{Architecture:} & Single \texttt{index.html}, zero dependencies, 114 unit tests
+    \end{tabular}
+  \end{column}
+  \begin{column}{0.28\textwidth}
+    \vspace{0.4cm}
+    \begin{tikzpicture}
+      \node[draw=BorderWarm,fill=PaperWhite,rounded corners=12pt,inner sep=12pt,text width=3.8cm,align=center] {
+        \color{DeepGreen}\bfseries Core Formula\\[6pt]
+        \color{ChiliRed}\Large\bfseries Leaks/day $\times$ 30\\[4pt]
+        \color{InkDark}\normalsize\bfseries = Monthly Loss\\[8pt]
+        \color{MutedGray}\footnotesize Example:\\[2pt]
+        \color{InkDark}\footnotesize \rs 40 / 7 days $\times$ 30 = \textbf{\rs 171/mo}
+      };
+    \end{tikzpicture}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 2: THE PROBLEM
+% ==============================================================================
+\begin{frame}{1. The Problem: Silent Cash Leaks \& Unnoticed Regular Churn}
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{alertblock}{Hidden Daily Margin Erosion}
+      Kirana owners round down bills by \rs 2–\rs 5, give small freebies, or substitute toffee when short on change while serving queues.
+      \begin{itemize}
+        \item Each small amount feels trivial in isolation.
+        \item Over 30 days, \textbf{\rs 40/week = \rs 171/month}; \rs 50/day = \textbf{\rs 1,500/month} lost silently.
+        \item Owners lack visibility without reviewing ledgers.
+      \end{itemize}
+    \end{alertblock}
+    \vspace{6pt}
+    \begin{block}{Silent Regular Customer Drift}
+      A regular who normally visits every 5 days stops coming for 12 days. Without a cadence reminder, owners notice weeks too late.
+    \end{block}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{exampleblock}{Why Existing POS / Khata Apps Fail at the Counter}
+      \begin{itemize}
+        \item \textbf{Hands are occupied:} weighing staples, handing bags, collecting cash/UPI.
+        \item \textbf{Form friction kills adoption:} logins, inventory SKUs, GST screens, and dropdown menus take too many taps.
+        \item \textbf{Shopkeepers speak in shorthand:} \textit{``teen rupaye chhode''}, \textit{``Meena didi aayi''}, or \textit{``chashme wale uncle aaye''}.
+        \item \textbf{Low-end Android reality:} flaky shop Wi-Fi/4G, small 320–412px screens, in-app WebView links, and confusing mic permission blocks.
+      \end{itemize}
+    \end{exampleblock}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 3: TARGET USERS & PRODUCT PRINCIPLES
+% ==============================================================================
+\begin{frame}{2. Target Users \& Voice-First Design Principles}
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \cardbox{6.8cm}{Target Users}{
+      \textbf{Primary User:} Solo or family-run Indian kirana store operator using a budget Android smartphone (Chrome, 320--412\,px screen).\\[6pt]
+      \textbf{Environment:} High counter pace, noisy street shop, switching between Hindi, Hinglish (Romanized Hindi), and Indian English.\\[6pt]
+      \textbf{Need:} Capture a \rs 3 giveaway or customer visit in under 3 seconds without pausing checkout.
+    }
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \cardbox{6.8cm}{Product Principles}{
+      \textbf{1. Zero Setup:} No login, backend, database, or API keys. Opens instantly and works offline after first load.\\[5pt]
+      \textbf{2. One Shared Path:} Voice, typed text, and 1-tap guided demo steps execute the exact same pure state transition.\\[5pt]
+      \textbf{3. Bilingual Parity:} Full Hindi (\hi{हिन्दी}) and English switching across labels, replies, speech recognition (\texttt{hi-IN}/\texttt{en-IN}), and TTS.\\[5pt]
+      \textbf{4. Safe by Default:} Reversible 10-step Undo and non-blocking fallbacks if mic is denied.
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 4: WHAT HAPPENS — CORE USER FLOWS
+% ==============================================================================
+\begin{frame}{3. What Happens: Four Core Counter Flows}
+\renewcommand{\arraystretch}{1.35}
+\small
+\begin{tabularx}{\textwidth}{@{}p{2.5cm}p{3.9cm}p{4.3cm}p{3.6cm}@{}}
+  \toprule
+  \textbf{Flow} & \textbf{Shopkeeper Says / Taps} & \textbf{App Parses \& Updates} & \textbf{UI + Voice Response} \\
+  \midrule
+  \textbf{A. Giveaway} &
+  \textit{``teen rupaye chhode''} / \hi{तीन रुपये छोड़े} / \textit{``Gave away \rs 3''} &
+  Extracts integer \rs 1--\rs 500 (digits, Devanagari \hi{०-९}, or Hindi/EN words) + reason (\texttt{free item}, \texttt{discount}, \texttt{no change}, \texttt{general}). &
+  Today total increments (+ \rs 3 float chip), 7-day bars + monthly estimate update; speaks confirmation. \\
+  \textbf{B. Regular Visit} &
+  \textit{``Meena didi aayi''} / \hi{मीना दीदी आई} &
+  Matches known name/alias, appends today's local date once, recalculates rounded average visit gap. &
+  Clears late flag if overdue; speaks \textit{``Meena didi noted''}. \\
+  \textbf{C. Teach Once} &
+  \textit{``chashme wale uncle aaye''} $\rightarrow$ tap \textbf{Sharma ji} $\rightarrow$ \textit{``haan''} &
+  Unknown visit phrase enters \texttt{WHO} state; candidate tap sets confirmation; \texttt{haan} stores alias ($\le 40$ chars, \texttt{taught:true}). &
+  Adds chip to \textit{Words Learned}; every future mention resolves silently. \\
+  \textbf{D. Summary} &
+  \textit{``Is hafte kya chhoot raha hai?''} &
+  Sums last 7 local days, projects 30-day loss, lists regulars with \texttt{daysSince > usualGap}. &
+  Reads out weekly spend, monthly estimate, and late regulars. \\
+  \bottomrule
+\end{tabularx}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 5: WHAT HAPPENS UNDER THE HOOD (PURE ENGINE & PARSER)
+% ==============================================================================
+\begin{frame}{4. Architecture: Pure Functional Core in a Single File}
+\begin{center}
+\begin{tikzpicture}[
+  node distance=0.6cm,
+  box/.style={draw=DeepGreen,fill=PaperWhite,rounded corners=6pt,minimum height=1.25cm,text width=2.4cm,align=center,font=\footnotesize\bfseries},
+  arr/.style={-{Stealth[length=2.5mm]},thick,DeepGreen}
+]
+  \node[box,fill=PaleGreen] (in) {Input\\{\scriptsize Voice / Text / Step}};
+  \node[box,right=of in] (parse) {Parser (Pure)\\{\scriptsize NFC, \hi{०-९}, Nukta,\\Words $\rightarrow$ Intent}};
+  \node[box,right=of parse] (eng) {Engine \texttt{step()}\\{\scriptsize Immutable State,\\Pending \texttt{AMOUNT}/\texttt{WHO}}};
+  \node[box,right=of eng] (sel) {Selectors (Pure)\\{\scriptsize Local UTC Dates,\\Late Gap, 30d Loss}};
+  \node[box,fill=Marigold!25,draw=Marigold,right=of sel] (out) {Store + UI + TTS\\{\scriptsize \texttt{localStorage},\\10-step Undo}};
+
+  \draw[arr] (in) -- (parse);
+  \draw[arr] (parse) -- (eng);
+  \draw[arr] (eng) -- (sel);
+  \draw[arr] (sel) -- (out);
+\end{tikzpicture}
+\end{center}
+\vspace{4pt}
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{block}{Robust Hindi/Hinglish Parser Rules}
+      \begin{itemize}
+        \item Normalizes Unicode NFC, converts Devanagari numerals (\hi{०-९} $\rightarrow$ 0--9), removes nukta (\texttt{U+093C}), unifies chandrabindu/anusvara.
+        \item Whole-word priority order: \texttt{summary} $\rightarrow$ \texttt{giveaway} $\rightarrow$ \texttt{visit} $\rightarrow$ \texttt{yes} $\rightarrow$ \texttt{no} $\rightarrow$ \texttt{unknown}.
+        \item Strict amount guard: single integer \rs 1--\rs 500; decimals, negatives, 0, $>500$, or two numbers save nothing.
+      \end{itemize}
+    \end{block}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{block}{Non-Trapping State \& Date Safety}
+      \begin{itemize}
+        \item \textbf{Pending never traps users:} issuing a clear giveaway, known visit, or summary cancels any pending question automatically.
+        \item \textbf{Local DST-safe calendar math:} day differences use \texttt{Date.UTC(y,m,d)} built strictly from local year/month/day parts.
+        \item \textbf{Resilient storage:} validates \texttt{dukandhar\_v1} on boot; falls back cleanly to in-memory session mode if \texttt{localStorage} throws.
+      \end{itemize}
+    \end{block}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 6: MIC PERMISSION & SPEECH RELIABILITY
+% ==============================================================================
+\begin{frame}{5. Zero-Dead-End Mic Permission \& Speech State Machine}
+\begin{columns}[T]
+  \begin{column}{0.52\textwidth}
+    \begin{block}{Why Voice Web Apps Break on Android Chrome}
+      \begin{itemize}
+        \item In-app browsers (WhatsApp/Instagram WebViews), iframes, or plain \texttt{http://} links block Web Speech silently.
+        \item Calling \texttt{getUserMedia()} before recognition conflicts with Android audio focus.
+        \item Harsh permission dialogs cause users to tap Block and hit a dead end.
+      \end{itemize}
+    \end{block}
+    \vspace{4pt}
+    \begin{exampleblock}{Dukandhar's Guardrails}
+      \begin{itemize}
+        \item \textbf{Load-time capability check:} detects iframe, insecure HTTP, WebView, or unsupported browser and offers Copy Link / New Tab without triggering a mic prompt.
+        \item \textbf{Primer sheet:} first tap explains honestly that Chrome sends audio to its speech service while Dukandhar stores zero recordings.
+        \item \textbf{Never calls \texttt{getUserMedia()}:} single prompt inside \texttt{recognition.start()} tap handler.
+      \end{itemize}
+    \end{exampleblock}
+  \end{column}
+  \begin{column}{0.45\textwidth}
+    \cardbox{6.2cm}{Single Speech State Machine}{
+      \textbf{States:} \texttt{idle}, \texttt{starting}, \texttt{listening}, \texttt{processing}, \texttt{speaking}, \texttt{saved}, \texttt{error}, \texttt{blocked}, \texttt{unavailable}.\\[6pt]
+      \textbf{Timeouts \& Safety:}\\
+      $\bullet$ \textbf{4s watchdog:} aborts hung start + Retry.\\
+      $\bullet$ \textbf{8s countdown ring:} auto-stops listening.\\
+      $\bullet$ \textbf{5s synthesis cap:} never listens while speaking.\\
+      $\bullet$ \textbf{Blocked recovery:} muted slash icon + 3-step unblock sheet + \textit{Check again}.\\
+      $\bullet$ \textbf{Visibility hooks:} aborts cleanly on tab hide / \texttt{pagehide}.
+    }
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 7: VISUAL DESIGN & ACCESSIBILITY
+% ==============================================================================
+\begin{frame}{6. Visual Craft, Low-End Android Speed \& Guided UX}
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{block}{Shop-Inspired Design System}
+      \begin{itemize}
+        \item \textbf{Palette:} Warm cream (\texttt{\#FBF5E6}), paper cards (\texttt{\#FFFDF7}), deep shop-awning green (\texttt{\#0F5B3A}), marigold highlights (\texttt{\#F4A91F}), chili alerts (\texttt{\#C8402F}).
+        \item \textbf{Hero Hierarchy:} 160px primary mic button + sticky 56px floating mini-mic via \texttt{IntersectionObserver}.
+        \item \textbf{Non-Color Cues:} Distinct SVG icons, labels, 5-bar CSS equalizer, countdown ring, self-drawing check, and shake feedback.
+      \end{itemize}
+    \end{block}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{block}{Mobile Ergonomics \& Performance}
+      \begin{itemize}
+        \item Zero horizontal overflow down to 320px width; safe-area inset padding.
+        \item All touch targets $\ge 48$\,px (confirm actions at 56px, demo rows $\ge 52$\,px).
+        \item Hindi \texttt{line-height >= 1.5} and $\ge 15$\,px body typography to prevent Devanagari clipping.
+        \item Animates only \texttt{transform}, \texttt{opacity}, and SVG stroke dash; zero \texttt{backdrop-filter}; honors \texttt{prefers-reduced-motion}.
+      \end{itemize}
+    \end{block}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 8: SEED DATA & 30-SECOND GUIDED DEMO
+% ==============================================================================
+\begin{frame}{7. Seed Scenario \& 30-Second Judge Walkthrough}
+\begin{columns}[T]
+  \begin{column}{0.45\textwidth}
+    \begin{block}{Pre-Loaded Shop Seed (Day 0)}
+      \begin{itemize}
+        \item \textbf{Meena didi:} visits $-27,-22,-17,-12$d (avg gap 5d, away 12d $\rightarrow$ \textbf{Late}).
+        \item \textbf{Sharma ji:} visits $-10,-7,-4,-1$d (gap 3d, away 1d $\rightarrow$ on time).
+        \item \textbf{Lakshmi aunty:} visits $-19,-12,-5$d (gap 7d, away 5d $\rightarrow$ on time).
+        \item \textbf{8 Giveaways:} total \textbf{\rs 40/week} (\rs 5 today) $\rightarrow$ \textbf{\rs 171/month}.
+      \end{itemize}
+    \end{block}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+    \begin{exampleblock}{5-Step Vertical Demo Guide (0/5 $\rightarrow$ 5/5)}
+      \begin{enumerate}
+        \item Tap \textit{``\hi{तीन रुपये छोड़े}''} $\rightarrow$ Today becomes \rs 8; Month becomes \rs 184.
+        \item Tap \textit{``\hi{मीना दीदी आई}''} $\rightarrow$ Today's visit logged; Late Regulars clears.
+        \item Tap \textit{``\hi{चश्मे वाले अंकल आए}''} $\rightarrow$ Tap \textbf{Sharma ji} pill.
+        \item Tap \textit{``\hi{हाँ}''} $\rightarrow$ Alias taught; \textit{Words Learned} shows SVG chip.
+        \item Tap \textit{``\hi{इस हफ्ते क्या छूट रहा है?}''} $\rightarrow$ Speaks \rs 43/week, \rs 184/month, no one late; banner shows \textit{All five done}.
+      \end{enumerate}
+    \end{exampleblock}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 9: VERIFICATION, TESTING & HONEST LIMITS
+% ==============================================================================
+\begin{frame}{8. Verification, Developer Hooks \& Honest Limits}
+\begin{columns}[T]
+  \begin{column}{0.48\textwidth}
+    \begin{block}{Automated Verification}
+      \begin{itemize}
+        \item \textbf{Built-in Unit Suite (\texttt{?test}):} 114 deterministic assertions (114 passed, 0 failed) covering Unicode normalization, number parsing, boundaries, DST day math, strict late threshold, teach-once, cancel, and undo.
+        \item \textbf{Responsive UI Audit:} Tested in headless Chrome across \texttt{360x800}, \texttt{412x915}, and \texttt{320x568} with 0 SEVERE console errors and all touch targets $\ge 48$\,px.
+        \item \textbf{UI Screenshot Hook (\texttt{?force=...}):} Inspects \texttt{primer}, \texttt{listening}, \texttt{saved}, \texttt{blocked}, \texttt{unsupported}, \texttt{insecure}, \texttt{webview}, \texttt{pending-who}, \texttt{confirm} without touching stored data.
+      \end{itemize}
+    \end{block}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \begin{alertblock}{Honest Technical Constraints}
+      \begin{itemize}
+        \item \textbf{Speech Recognition Internet Need:} Page UI, calculations, and typed/demo flows work offline after load, while Chrome Web Speech API uses Google's cloud speech recognizer.
+        \item \textbf{Browser Support:} Best in Android/Desktop Chrome over HTTPS or localhost; unsupported/WebView browsers degrade gracefully to full typing + stepper mode.
+        \item \textbf{Call (Demo):} Late regular reminders intentionally simulate call toast feedback without triggering telephony or storing PII/phone numbers.
+      \end{itemize}
+    \end{alertblock}
+  \end{column}
+\end{columns}
+\end{frame}
+
+% ==============================================================================
+% SLIDE 10: COMMAND REFERENCE & SUBMISSION SUMMARY
+% ==============================================================================
+\begin{frame}{9. Technical Documentation: Command Reference \& Next Steps}
+\small
+\begin{tabularx}{\textwidth}{@{}p{3.0cm}p{4.3cm}p{4.3cm}p{2.9cm}@{}}
+  \toprule
+  \textbf{Intent} & \textbf{Hindi / Hinglish Examples} & \textbf{English Examples} & \textbf{Engine Flow Key} \\
+  \midrule
+  Record Giveaway & \textit{teen rupaye chhode}, \hi{५ रुपये कम किए}, \textit{free diya} & \textit{Gave away \rs 3}, \textit{discount 10}, \textit{free item} & \texttt{giveaway} \\
+  Amount Follow-up & \textit{paanch}, \hi{५}, \textit{rs 10} (when prompted) & \textit{5}, \textit{twenty} (after \textit{``How many rupees?''}) & \texttt{giveaway} \\
+  Record Visit & \textit{Meena didi aayi}, \hi{शर्मा जी आए} & \textit{Meena didi came}, \textit{Sharma visited} & \texttt{visit} \\
+  Teach Alias & \textit{chashme wale uncle aaye} $\rightarrow$ select $\rightarrow$ \textit{haan} & \textit{Uncle in glasses came} $\rightarrow$ select $\rightarrow$ \textit{Yes} & \texttt{who} $\rightarrow$ \texttt{taught} \\
+  Weekly Summary & \textit{is hafte kya chhoot raha hai}, \hi{हफ्ते} & \textit{This week summary} & \texttt{summary} \\
+  Cancel / Reject & \textit{nahi}, \hi{नहीं}, \textit{cancel} & \textit{no}, \textit{cancel} & \texttt{none} \\
+  \bottomrule
+\end{tabularx}
+\vspace{8pt}
+\begin{center}
+  \cardbox{13.8cm}{Deployment \& Documentation Summary}{
+    Delivered as a single self-contained \texttt{index.html} hosted on Firebase (\texttt{https://dukandhar-kgajula2.web.app}) and versioned on GitHub (\texttt{kgajula2/dukandhar}). Ready for instant judge walkthrough via voice, text, or 5-step guided demo.
+  }
+\end{center}
+\end{frame}
+
+\end{document}
