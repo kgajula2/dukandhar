@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dukandhar / दुकानदार</title>
+<link rel="icon" href="data:,">
+<style>
+/* ===== CSS ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#FFF8F0;--surface:#FFFDF7;--card:#FFFFFF;
+  --green:#1B5E20;--green-light:#2E7D32;--green-pale:#E8F5E9;
+  --red:#C62828;--red-pale:#FFEBEE;
+  --text:#212121;--text2:#616161;--text3:#9E9E9E;
+  --border:#E0D8CC;--shadow:0 2px 8px rgba(0,0,0,.08);
+  --radius:16px;--radius-sm:10px;
+}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{
+  font-family:-apple-system,system-ui,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);color:var(--text);
+  max-width:420px;margin:0 auto;padding:0 12px 100px;
+  overflow-x:hidden;
+}
+button{font:inherit;cursor:pointer;border:none;background:none}
+input{font:inherit}
+
+/* Header */
+.header{text-align:center;padding:20px 0 8px}
+.header h1{font-size:1.5rem;color:var(--green);line-height:1.2}
+.header .tagline{font-size:.85rem;color:var(--text2);margin:2px 0 8px}
+.lang-switch{
+  display:inline-flex;border-radius:20px;overflow:hidden;
+  border:2px solid var(--green);
+}
+.lang-switch button{
+  padding:6px 16px;font-size:.85rem;font-weight:600;min-height:48px;min-width:80px;
+  transition:background .2s,color .2s;
+}
+.lang-switch button.active{background:var(--green);color:#fff}
+.lang-switch button:not(.active){color:var(--green)}
+
+/* Mic */
+.mic-area{text-align:center;padding:16px 0}
+.mic-btn{
+  width:88px;height:88px;border-radius:50%;
+  background:var(--green);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 16px rgba(27,94,32,.3);
+  transition:transform .15s,box-shadow .15s;
+  position:relative;
+}
+.mic-btn:active{transform:scale(.93)}
+.mic-btn.listening{animation:pulse 1.5s ease-in-out infinite}
+.mic-btn.ok{background:#388E3C}
+.mic-btn.error{background:var(--red)}
+@keyframes pulse{
+  0%,100%{box-shadow:0 0 0 0 rgba(27,94,32,.4)}
+  50%{box-shadow:0 0 0 18px rgba(27,94,32,0)}
+}
+.mic-btn svg{width:36px;height:36px;fill:#fff}
+.mic-btn .icon-check{display:none}
+.mic-btn.ok .icon-mic{display:none}
+.mic-btn.ok .icon-check{display:block}
+.mic-hint{font-size:.78rem;color:var(--text3);margin-top:6px}
+
+/* Status */
+.status-area{
+  background:var(--card);border-radius:var(--radius-sm);
+  padding:12px 54px 12px 14px;margin:8px 0;min-height:56px;
+  box-shadow:var(--shadow);border:1px solid var(--border);
+  position:relative;
+}
+.status-heard{font-size:.8rem;color:var(--text3);margin-bottom:2px}
+.status-reply{font-size:1rem;font-weight:500;color:var(--text);min-height:1.3em}
+.status-actions{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.status-actions button{
+  padding:8px 16px;border-radius:20px;font-size:.85rem;font-weight:600;
+  min-height:48px;
+}
+.btn-confirm{background:var(--green);color:#fff}
+.btn-cancel{background:var(--red-pale);color:var(--red)}
+.btn-customer{background:var(--green-pale);color:var(--green);border:1px solid var(--green)}
+.btn-retry{background:var(--red-pale);color:var(--red)}
+.mute-toggle{
+  position:absolute;top:4px;right:4px;
+  font-size:.85rem;color:var(--text3);
+  display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;
+  min-height:48px;min-width:48px;padding:0 6px;
+}
+.mute-toggle input{width:18px;height:18px}
+
+/* Text input */
+.input-row{
+  display:flex;gap:8px;margin:8px 0;
+}
+.input-row input{
+  flex:1;min-width:0;padding:12px 14px;border-radius:var(--radius-sm);
+  border:2px solid var(--border);font-size:1rem;
+  background:var(--card);min-height:48px;
+}
+.input-row input:focus{border-color:var(--green);outline:none}
+.input-row button{
+  padding:0 20px;border-radius:var(--radius-sm);
+  background:var(--green);color:#fff;font-weight:600;font-size:.9rem;
+  min-height:48px;
+}
+
+/* Chips */
+.chips-section{margin:12px 0}
+.chips-title{font-size:.8rem;font-weight:600;color:var(--text2);margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:10px 14px;border-radius:20px;
+  background:var(--green-pale);color:var(--green);
+  font-size:.82rem;font-weight:500;
+  border:1px solid transparent;
+  min-height:48px;
+  transition:opacity .2s;
+}
+.chip .chip-num{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;border-radius:50%;
+  background:var(--green);color:#fff;font-size:.7rem;font-weight:700;
+  flex-shrink:0;
+}
+.chip.done{opacity:.55}
+.chip.done .chip-num{background:#388E3C}
+.chip .chip-tick{display:none}
+.chip.done .chip-tick{display:inline;font-size:.9rem}
+
+/* Cards */
+.card{
+  background:var(--card);border-radius:var(--radius);
+  padding:16px;margin:12px 0;
+  box-shadow:var(--shadow);border:1px solid var(--border);
+}
+.card-title{font-size:.85rem;font-weight:700;color:var(--green);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card-title svg{width:18px;height:18px;fill:var(--green)}
+
+/* Giveaway card */
+.giveaway-today{font-size:1.6rem;font-weight:700;color:var(--text)}
+.giveaway-today small{font-size:.8rem;font-weight:400;color:var(--text2)}
+.bars-row{display:flex;align-items:flex-end;gap:4px;height:48px;margin:12px 0}
+.bar-col{display:flex;flex-direction:column;align-items:center;flex:1;gap:2px}
+.bar{
+  width:100%;border-radius:4px 4px 0 0;
+  background:var(--green);min-height:2px;
+  transition:height .3s;
+}
+.bar-label{font-size:.6rem;color:var(--text3)}
+.estimate-line{font-size:.9rem;color:var(--text2);margin-top:4px}
+.estimate-line b{color:var(--text);font-size:1.05rem}
+
+/* Late card */
+.late-card{padding:12px 14px;border-radius:var(--radius-sm);background:var(--red-pale);margin:8px 0}
+.late-card .late-name{font-weight:600;font-size:1rem}
+.late-card .late-info{font-size:.82rem;color:var(--text2);margin:2px 0 8px}
+.late-card .late-actions{display:flex;gap:8px}
+.late-card .late-actions button{
+  padding:8px 14px;border-radius:20px;font-size:.8rem;font-weight:600;min-height:48px;
+}
+.btn-call{background:var(--green);color:#fff}
+.btn-dismiss{background:var(--card);color:var(--text2);border:1px solid var(--border)}
+.empty-state{font-size:.85rem;color:var(--text3);text-align:center;padding:12px 0}
+
+/* Learned card */
+.learned-item{font-size:.9rem;padding:4px 0;color:var(--text2)}
+.learned-item b{color:var(--text);font-weight:500}
+
+/* Bottom */
+.bottom-bar{
+  display:flex;gap:10px;justify-content:center;
+  padding:16px 0;margin-top:8px;
+}
+.bottom-bar button{
+  padding:10px 20px;border-radius:var(--radius-sm);
+  font-size:.85rem;font-weight:600;min-height:48px;
+}
+.btn-undo{background:var(--card);color:var(--text2);border:1px solid var(--border)}
+.btn-undo:disabled{opacity:.4;cursor:default}
+.btn-reset{background:var(--red-pale);color:var(--red);font-size:.78rem}
+
+/* Session note */
+.session-note{
+  text-align:center;font-size:.72rem;color:var(--red);
+  padding:4px;display:none;
+}
+
+/* Test panel */
+.test-panel{
+  display:none;
+  background:#111;color:#0F0;font-family:'Courier New',monospace;
+  padding:16px;border-radius:var(--radius);margin:12px 0;
+  font-size:.78rem;line-height:1.5;max-height:70vh;overflow:auto;
+}
+.test-fail{color:#F44}
+.test-pass{color:#4F4}
+.test-summary{font-size:1rem;font-weight:700;margin-bottom:8px}
+
+/* Call demo toast */
+.toast{
+  position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+  background:#333;color:#fff;padding:12px 20px;border-radius:var(--radius-sm);
+  font-size:.85rem;z-index:999;opacity:0;transition:opacity .3s;
+  pointer-events:none;width:max-content;max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.show{opacity:1}
+
+/* Confirm dialog */
+.confirm-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.4);
+  display:flex;align-items:center;justify-content:center;
+  z-index:100;display:none;
+}
+.confirm-box{
+  background:var(--card);border-radius:var(--radius);
+  padding:24px;max-width:300px;text-align:center;
+  box-shadow:0 8px 32px rgba(0,0,0,.2);
+}
+.confirm-box p{margin-bottom:16px;font-size:1rem}
+.confirm-box .confirm-actions{display:flex;gap:10px;justify-content:center}
+.confirm-box button{
+  padding:10px 24px;border-radius:var(--radius-sm);
+  font-weight:600;font-size:.9rem;min-height:48px;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HTML ===== -->
+<div id="testPanel" class="test-panel"></div>
+<div class="header">
+  <h1 id="appTitle">Dukandhar / दुकानदार</h1>
+  <div class="tagline" id="tagline">आपकी दुकान की छोटी सी याददाश्त</div>
+  <div class="lang-switch">
+    <button id="btnHi" class="active" onclick="switchLang('hi')">हिन्दी</button>
+    <button id="btnEn" onclick="switchLang('en')">English</button>
+  </div>
+</div>
+
+<div class="mic-area">
+  <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="टैप करें और बोलें">
+    <svg class="icon-mic" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+    <svg class="icon-check" viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+  </button>
+  <div class="mic-hint" id="micHint">Tap and speak</div>
+</div>
+
+<div class="status-area" aria-live="polite">
+  <label class="mute-toggle"><input type="checkbox" id="muteChk" onchange="muteChanged()"><span id="muteLabel">🔊</span></label>
+  <div class="status-heard" id="statusHeard"></div>
+  <div class="status-reply" id="statusReply"></div>
+  <div class="status-actions" id="statusActions"></div>
+</div>
+<div class="session-note" id="sessionNote">Saved for this session only</div>
+
+<div class="input-row">
+  <input type="text" id="textInput" placeholder="Type here..." maxlength="200" enterkeyhint="send">
+  <button onclick="submitText()" id="sendBtn">Send</button>
+</div>
+
+<div class="chips-section">
+  <div class="chips-title" id="chipsTitle">▶ Guided demo — try in order:</div>
+  <div class="chips" id="chipsContainer"></div>
+</div>
+
+<div class="card" id="giveawayCard">
+  <div class="card-title"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm3.5 6.5h-2.1c.3.4.5.9.6 1.5h1.5v1.5H14c-.2 1.4-1.3 2.3-2.9 2.5l3.2 4h-2.1l-3.1-4v-1.4h1.4c1.1 0 1.8-.5 2-1.1H8.5V10h3.9c-.2-.8-.9-1.5-2-1.5H8.5V7h7v1.5z"/></svg><span id="giveawayTitle">Given Away</span></div>
+  <div class="giveaway-today" id="giveawayToday"></div>
+  <div class="bars-row" id="barsRow"></div>
+  <div class="estimate-line" id="estimateLine"></div>
+</div>
+
+<div class="card" id="lateCard">
+  <div class="card-title"><svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg><span id="lateTitle">Late Regulars</span></div>
+  <div id="lateContainer"></div>
+</div>
+
+<div class="card" id="learnedCard">
+  <div class="card-title"><svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg><span id="learnedTitle">Words Learned</span></div>
+  <div id="learnedContainer"></div>
+</div>
+
+<div class="bottom-bar">
+  <button class="btn-undo" id="undoBtn" disabled onclick="doUndo()"><span id="undoLabel">↩ Undo</span></button>
+  <button class="btn-reset" onclick="showResetConfirm()"><span id="resetLabel">Reset Demo</span></button>
+</div>
+
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p id="confirmMsg">Reset everything?</p>
+    <div class="confirm-actions">
+      <button class="btn-cancel" onclick="hideResetConfirm()" id="confirmNo">No</button>
+      <button class="btn-confirm" onclick="doReset()" id="confirmYes">Yes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== STORE ===== */
+
+const STORAGE_KEY = 'dukandhar_v1';
+let storageAvailable = true;
+let currentLang = 'hi';
+let isMuted = false;
+let undoStack = [];
+let dismissedLate = new Set();
+let lastRecResult = '';
+let lastRecTime = 0;
+let micTimeout = null;
+let recognition = null;
+let isListening = false;
+let chipsDone = new Set();
+let lastStatus = null;
+
+function getToday() {
+  return dateStr(new Date());
+}
+
+function dateStr(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + dd;
+}
+
+function localDateFromStr(s) {
+  const p = s.split('-');
+  return new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0);
+}
+
+function localTsForDay(dayStr, hourOffset) {
+  const p = dayStr.split('-');
+  return new Date(+p[0], +p[1] - 1, +p[2], hourOffset || 12, 0, 0).toISOString();
+}
+
+function daysBetween(dateStrA, dateStrB) {
+  const a = dateStrA.split('-');
+  const b = dateStrB.split('-');
+  const utcA = Date.UTC(+a[0], +a[1] - 1, +a[2]);
+  const utcB = Date.UTC(+b[0], +b[1] - 1, +b[2]);
+  return Math.round((utcB - utcA) / 86400000);
+}
+
+function addDays(dateString, n) {
+  const d = localDateFromStr(dateString);
+  d.setDate(d.getDate() + n);
+  return dateStr(d);
+}
+
+function daysAgo(n, today) {
+  return addDays(today, -n);
+}
+
+function makeSeed(today) {
+  return {
+    schemaVersion: 1,
+    customers: [
+      {
+        id: 'c1', name: 'Meena didi',
+        aliases: [{ text: 'meena', taught: false }, { text: 'मीना', taught: false }],
+        visits: [daysAgo(27, today), daysAgo(22, today), daysAgo(17, today), daysAgo(12, today)]
+      },
+      {
+        id: 'c2', name: 'Sharma ji',
+        aliases: [{ text: 'sharma', taught: false }, { text: 'शर्मा', taught: false }],
+        visits: [daysAgo(10, today), daysAgo(7, today), daysAgo(4, today), daysAgo(1, today)]
+      },
+      {
+        id: 'c3', name: 'Lakshmi aunty',
+        aliases: [{ text: 'lakshmi', taught: false }, { text: 'लक्ष्मी', taught: false }],
+        visits: [daysAgo(19, today), daysAgo(12, today), daysAgo(5, today)]
+      }
+    ],
+    giveaways: [
+      { id: 'g1', amount: 2, reason: 'general', ts: localTsForDay(daysAgo(0, today), 10) },
+      { id: 'g2', amount: 3, reason: 'discount', ts: localTsForDay(daysAgo(0, today), 11) },
+      { id: 'g3', amount: 5, reason: 'free item', ts: localTsForDay(daysAgo(1, today), 10) },
+      { id: 'g4', amount: 4, reason: 'general', ts: localTsForDay(daysAgo(2, today), 10) },
+      { id: 'g5', amount: 10, reason: 'discount', ts: localTsForDay(daysAgo(3, today), 10) },
+      { id: 'g6', amount: 2, reason: 'free item', ts: localTsForDay(daysAgo(4, today), 10) },
+      { id: 'g7', amount: 6, reason: 'general', ts: localTsForDay(daysAgo(5, today), 10) },
+      { id: 'g8', amount: 8, reason: 'discount', ts: localTsForDay(daysAgo(6, today), 10) }
+    ]
+  };
+}
+
+function validate(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state.schemaVersion !== 1) return false;
+  if (!Array.isArray(state.customers) || !Array.isArray(state.giveaways)) return false;
+  for (const c of state.customers) {
+    if (!c || typeof c.id !== 'string' || !c.id || typeof c.name !== 'string' || !c.name) return false;
+    if (!Array.isArray(c.aliases) || !Array.isArray(c.visits)) return false;
+    for (const a of c.aliases) {
+      if (!a || typeof a.text !== 'string' || typeof a.taught !== 'boolean') return false;
+    }
+    for (const v of c.visits) {
+      if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+    }
+  }
+  for (const g of state.giveaways) {
+    if (!g || typeof g.id !== 'string' || !g.id || !Number.isFinite(g.amount) || g.amount < 1 || g.amount > 500) return false;
+    if (typeof g.reason !== 'string' || !g.reason || typeof g.ts !== 'string' || Number.isNaN(Date.parse(g.ts))) return false;
+  }
+  return true;
+}
+
+function loadState() {
+  const today = getToday();
+  let raw = null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+  } catch (e) {
+    storageAvailable = false;
+    return makeSeed(today);
+  }
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      if (validate(parsed)) return parsed;
+    } catch (e) {
+      // Corrupt data: reseed below
+    }
+  }
+  const seeded = makeSeed(today);
+  saveState(seeded);
+  return seeded;
+}
+
+function saveState(state) {
+  const toSave = {
+    schemaVersion: state.schemaVersion,
+    customers: state.customers,
+    giveaways: state.giveaways
+  };
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  } catch (e) {
+    storageAvailable = false;
+    const note = document.getElementById('sessionNote');
+    if (note) note.style.display = 'block';
+  }
+}
+
+function deepCopy(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+/* ===== PARSER ===== */
+
+function normalize(text) {
+  text = text.normalize('NFC').toLowerCase();
+  // Devanagari digits to ASCII
+  text = text.replace(/[०-९]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x0966 + 48));
+  // Remove nukta
+  text = text.replace(/\u093C/g, '');
+  // Treat chandrabindu as anusvara
+  text = text.replace(/\u0901/g, '\u0902');
+  // Strip punctuation (including Devanagari danda/double-danda and underscore), keep letters/digits/spaces/₹
+  text = text.replace(/[\u0964\u0965\u0970_]|[^\w\s\u0900-\u097F₹]/g, ' ');
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+const NUM_WORDS = {
+  'zero': 0, 'shunya': 0, 'शून्य': 0,
+  'ek': 1, 'एक': 1, 'one': 1,
+  'do': 2, 'दो': 2, 'two': 2,
+  'teen': 3, 'tin': 3, 'तीन': 3, 'three': 3,
+  'char': 4, 'chaar': 4, 'चार': 4, 'four': 4,
+  'paanch': 5, 'panch': 5, 'पांच': 5, 'five': 5,
+  'chhe': 6, 'chah': 6, 'छह': 6, 'छः': 6, 'six': 6,
+  'saat': 7, 'सात': 7, 'seven': 7,
+  'aath': 8, 'आठ': 8, 'eight': 8,
+  'nau': 9, 'नौ': 9, 'nine': 9,
+  'das': 10, 'दस': 10, 'ten': 10,
+  'bees': 20, 'बीस': 20, 'twenty': 20,
+  'pachaas': 50, 'पचास': 50, 'fifty': 50,
+  'sau': 100, 'सौ': 100, 'hundred': 100,
+};
+
+function parseAmount(text) {
+  const rawDigits = text.normalize('NFC').replace(/[०-९]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x0966 + 48));
+  if (/\.\d/.test(rawDigits) || /(?:^|[^\w\u0900-\u097F])-\s*\d/.test(rawDigits)) {
+    return 'invalid';
+  }
+  const norm = normalize(text);
+  const tokens = norm.split(/\s+/);
+  const numbers = [];
+
+  for (const t of tokens) {
+    if (!t || t === '₹') continue;
+    const digitMatch = t.match(/^(?:rs)?₹?(\d+)₹?$/);
+    if (digitMatch) {
+      numbers.push(parseInt(digitMatch[1], 10));
+      continue;
+    }
+    if (NUM_WORDS[t] !== undefined) {
+      numbers.push(NUM_WORDS[t]);
+    }
+  }
+  const rupayeMatch = norm.match(/(\d+)\s*rupaye/);
+  if (rupayeMatch) {
+    const n = parseInt(rupayeMatch[1], 10);
+    if (!numbers.includes(n)) numbers.push(n);
+  }
+
+  const unique = [...new Set(numbers)];
+  if (unique.length === 0) return null;
+  if (unique.length > 1) return 'invalid';
+  const val = unique[0];
+  if (val < 1 || val > 500 || !Number.isInteger(val)) return 'invalid';
+  return val;
+}
+
+function hasWord(norm, words) {
+  for (const w of words) {
+    if (!w) continue;
+    const re = new RegExp('(?:^|\\s)' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s|$)');
+    if (re.test(norm)) return true;
+  }
+  return false;
+}
+
+function detectIntent(text) {
+  const norm = normalize(text);
+  if (hasWord(norm, ['hafte', 'kya chhoot raha', 'हफ्ते', 'weekly summary', 'this week', 'is hafte', 'kya chhut raha', 'क्या छूट रहा'])) return 'summary';
+  if (hasWord(norm, ['chhode', 'chhod diye', 'chhod diya', 'chhoda', 'chhod', 'kam kiya', 'kam kiye', 'free diya', 'free diye', 'toffee', 'छोडे', 'छोडा', 'छोडी', 'छोड', 'कम', 'फ्री', 'टॉफी', 'gave away', 'discount', 'free item'])) return 'giveaway';
+  if (hasWord(norm, ['aayi', 'aaye', 'aaya', 'आई', 'आए', 'आया', 'came', 'visited'])) return 'visit';
+  if (hasWord(norm, ['haan', 'ha', 'yes', 'हां'])) return 'yes';
+  if (hasWord(norm, ['nahi', 'no', 'cancel', 'नहीं', 'नही'])) return 'no';
+  return 'unknown';
+}
+
+function detectReason(text) {
+  const norm = normalize(text);
+  if (hasWord(norm, ['free', 'free diya', 'free diye', 'फ्री', 'free item'])) return 'free item';
+  if (hasWord(norm, ['kam', 'discount', 'कम', 'kam kiya', 'kam kiye'])) return 'discount';
+  if (hasWord(norm, ['toffee', 'chhutta', 'change', 'टॉफी', 'छुट्टा'])) return 'no change';
+  return 'general';
+}
+
+function findCustomer(norm, customers) {
+  for (const c of customers) {
+    const cNorm = normalize(c.name);
+    if (hasWord(norm, [cNorm])) return c;
+    for (const a of c.aliases) {
+      const aNorm = normalize(a.text);
+      if (hasWord(norm, [aNorm])) return c;
+    }
+  }
+  return null;
+}
+
+function extractVisitPhrase(text) {
+  const norm = normalize(text);
+  const visitWords = ['aayi', 'aaye', 'aaya', 'आई', 'आए', 'आया', 'came', 'visited'];
+  let phrase = norm;
+  for (const w of visitWords) {
+    phrase = phrase.replace(new RegExp('(?:^|\\s)' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:\\s|$)', 'g'), ' ');
+  }
+  phrase = phrase.replace(/\s+/g, ' ').trim();
+  if (phrase.length === 0) return null;
+  if (phrase.length > 40) phrase = phrase.slice(0, 40).trim();
+  return phrase || null;
+}
+
+/* ===== SELECTORS (pure) ===== */
+
+function getGiveawaysForDay(giveaways, dayStr) {
+  return giveaways.filter(g => {
+    const d = new Date(g.ts);
+    return dateStr(d) === dayStr;
+  });
+}
+
+function totalForDay(giveaways, dayStr) {
+  return getGiveawaysForDay(giveaways, dayStr).reduce((s, g) => s + g.amount, 0);
+}
+
+function weekTotal(giveaways, today) {
+  let total = 0;
+  for (let i = 0; i < 7; i++) {
+    total += totalForDay(giveaways, daysAgo(i, today));
+  }
+  return total;
+}
+
+function monthEstimate(giveaways, today) {
+  const wt = weekTotal(giveaways, today);
+  return Math.round(wt / 7 * 30);
+}
+
+function weekBars(giveaways, today) {
+  const bars = [];
+  for (let i = 6; i >= 0; i--) {
+    const day = daysAgo(i, today);
+    bars.push({ day, total: totalForDay(giveaways, day), daysAgo: i });
+  }
+  return bars;
+}
+
+function averageGap(visits) {
+  if (visits.length < 2) return 7;
+  const sorted = [...visits].sort();
+  let totalGap = 0;
+  for (let i = 1; i < sorted.length; i++) {
+    totalGap += Math.abs(daysBetween(sorted[i - 1], sorted[i]));
+  }
+  return Math.round(totalGap / (sorted.length - 1));
+}
+
+function isLate(customer, today) {
+  if (customer.visits.length < 1) return false;
+  const sorted = [...customer.visits].sort();
+  const lastVisit = sorted[sorted.length - 1];
+  const gap = averageGap(customer.visits);
+  const daysSince = daysBetween(lastVisit, today);
+  return daysSince > gap;
+}
+
+function daysSinceLastVisit(customer, today) {
+  if (customer.visits.length === 0) return Infinity;
+  const sorted = [...customer.visits].sort();
+  return daysBetween(sorted[sorted.length - 1], today);
+}
+
+function getLateCustomers(customers, today) {
+  return customers.filter(c => isLate(c, today)).map(c => ({
+    ...c,
+    daysSince: daysSinceLastVisit(c, today),
+    gap: averageGap(c.visits)
+  }));
+}
+
+function getTaughtAliases(customers) {
+  const result = [];
+  for (const c of customers) {
+    for (const a of c.aliases) {
+      if (a.taught) {
+        result.push({ alias: a.text, name: c.name });
+      }
+    }
+  }
+  return result;
+}
+
+/* ===== ENGINE ===== */
+
+function nextGiveawayId(giveaways) {
+  let n = giveaways.length + 1;
+  while (giveaways.some(g => g.id === 'g' + n)) n++;
+  return 'g' + n;
+}
+
+function addVisit(customers, customerId, today) {
+  return customers.map(c => {
+    if (c.id !== customerId) return c;
+    const newVisits = c.visits.includes(today) ? c.visits : [...c.visits, today];
+    return { ...c, visits: newVisits };
+  });
+}
+
+function step(state, text, ctx) {
+  const { today, lang } = ctx;
+  const ts = ctx.now || localTsForDay(today, 12);
+  const norm = normalize(text);
+  const intent = detectIntent(text);
+  const pending = state.pending || null;
+
+  // Pending never traps the user: clear new command cancels pending and runs normally
+  const isClearCommand = intent === 'summary' ||
+    (intent === 'giveaway' && parseAmount(text) !== null && parseAmount(text) !== 'invalid') ||
+    (intent === 'visit' && findCustomer(norm, state.customers));
+
+  const activePending = (pending && !isClearCommand) ? pending : null;
+
+  if (activePending && activePending.type === 'AMOUNT') {
+    if (intent === 'no') {
+      return { state: { ...state, pending: null }, reply: replies('cancelled', lang), ok: false, flow: 'none' };
+    }
+    const amt = parseAmount(text);
+    if (amt === null || amt === 'invalid') {
+      return { state, reply: replies('amount?', lang), ok: false, flow: 'none' };
+    }
+    const g = { id: nextGiveawayId(state.giveaways), amount: amt, reason: activePending.reason, ts };
+    return { state: { ...state, giveaways: [...state.giveaways, g], pending: null }, reply: replies('saved', lang, { amount: amt }), ok: true, flow: 'giveaway' };
+  }
+
+  if (activePending && activePending.type === 'WHO') {
+    if (intent === 'yes') {
+      if (!activePending.candidateId) {
+        return { state, reply: replies('who', lang), ok: false, flow: 'none' };
+      }
+      const phrase = activePending.phrase.slice(0, 40).trim();
+      const customers = addVisit(state.customers, activePending.candidateId, today).map(c => {
+        if (c.id !== activePending.candidateId) return c;
+        const hasAlias = c.aliases.some(a => normalize(a.text) === normalize(phrase));
+        const newAliases = hasAlias ? c.aliases : [...c.aliases, { text: phrase, taught: true }];
+        return { ...c, aliases: newAliases };
+      });
+      return { state: { ...state, customers, pending: null }, reply: replies('learned', lang), ok: true, flow: 'taught' };
+    }
+    if (intent === 'no') {
+      return { state: { ...state, pending: null }, reply: replies('cancelled', lang), ok: false, flow: 'none' };
+    }
+    const cust = findCustomer(norm, state.customers);
+    if (cust) {
+      const newPending = { ...activePending, candidateId: cust.id };
+      return { state: { ...state, pending: newPending }, reply: replies('confirm', lang, { phrase: activePending.phrase, name: cust.name }), ok: false, flow: 'who' };
+    }
+    return { state, reply: replies('who', lang), ok: false, flow: 'none' };
+  }
+
+  if ((intent === 'yes' || intent === 'no') && !pending) {
+    return { state, reply: replies('yes_alone', lang), ok: false, flow: 'none' };
+  }
+
+  const baseState = { ...state, pending: null };
+
+  if (intent === 'summary') {
+    const wt = weekTotal(baseState.giveaways, today);
+    const me = monthEstimate(baseState.giveaways, today);
+    const late = getLateCustomers(baseState.customers, today);
+    return { state: baseState, reply: replies('summary', lang, { week: wt, month: me, late }), ok: true, flow: 'summary' };
+  }
+
+  if (intent === 'giveaway') {
+    const reason = detectReason(text);
+    const amt = parseAmount(text);
+    if (amt === 'invalid') {
+      return { state: baseState, reply: replies('invalid_amount', lang), ok: false, flow: 'none' };
+    }
+    if (amt === null) {
+      return { state: { ...baseState, pending: { type: 'AMOUNT', reason } }, reply: replies('amount?', lang), ok: false, flow: 'none' };
+    }
+    const g = { id: nextGiveawayId(baseState.giveaways), amount: amt, reason, ts };
+    return { state: { ...baseState, giveaways: [...baseState.giveaways, g] }, reply: replies('saved', lang, { amount: amt }), ok: true, flow: 'giveaway' };
+  }
+
+  if (intent === 'visit') {
+    const cust = findCustomer(norm, baseState.customers);
+    if (cust) {
+      const customers = addVisit(baseState.customers, cust.id, today);
+      return { state: { ...baseState, customers }, reply: replies('visit', lang, { name: cust.name }), ok: true, flow: 'visit' };
+    }
+    const phrase = extractVisitPhrase(text);
+    if (phrase) {
+      return {
+        state: { ...baseState, pending: { type: 'WHO', phrase, candidateId: null } },
+        reply: replies('who', lang),
+        ok: false,
+        flow: 'who'
+      };
+    }
+    return { state: baseState, reply: replies('unknown', lang), ok: false, flow: 'none' };
+  }
+
+  return { state: baseState, reply: replies('unknown', lang), ok: false, flow: 'none' };
+}
+
+/* ===== REPLIES ===== */
+
+function replies(key, lang, data) {
+  const hi = lang === 'hi';
+  switch (key) {
+    case 'saved':
+      return hi ? `लिख लिया, ${data.amount} रुपये।` : `Noted: ₹${data.amount} given away.`;
+    case 'amount?':
+      return hi ? 'कितने रुपये?' : 'How many rupees?';
+    case 'visit':
+      return hi ? `${data.name} का आना नोट किया।` : `${data.name} noted.`;
+    case 'who':
+      return hi ? 'कौन थे? नीचे से चुनिए।' : 'Who was it? Choose below.';
+    case 'confirm':
+      return hi ? `${data.phrase} यानी ${data.name}?` : `${data.phrase} means ${data.name}?`;
+    case 'learned':
+      return hi ? 'याद रख लिया।' : "Got it, I'll remember.";
+    case 'yes_alone':
+      return hi ? 'क्या हाँ?' : 'Yes to what?';
+    case 'cancelled':
+      return hi ? 'रद्द किया।' : 'Cancelled.';
+    case 'invalid_amount':
+      return hi ? 'सही रकम बताइए (1 से 500)।' : 'Please say a valid amount (1 to 500).';
+    case 'summary': {
+      const lateStr = data.late.length === 0
+        ? (hi ? 'कोई लेट नहीं।' : 'No one is late.')
+        : data.late.map(c => `${c.name} (${c.daysSince} ${hi ? 'दिन' : 'days'})`).join(', ') + (hi ? '।' : '.');
+      return hi
+        ? `इस हफ्ते ₹${data.week} छोड़े। महीने का अंदाज़ा ₹${data.month}। लेट: ${lateStr}`
+        : `This week ₹${data.week} given away. Month estimate ₹${data.month}. Late: ${lateStr}`;
+    }
+    case 'unknown':
+      return hi ? 'समझ नहीं आया। कहिए: तीन रुपये छोड़े।' : "Didn't catch that. Try: teen rupaye chhode.";
+    default:
+      return '';
+  }
+}
+
+/* ===== SPEECH ===== */
+
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function setupRecognition() {
+  if (!SpeechRecognitionAPI) return null;
+  const rec = new SpeechRecognitionAPI();
+  rec.continuous = false;
+  rec.interimResults = false;
+  rec.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
+  rec.onresult = function (e) {
+    const result = e.results[e.results.length - 1];
+    if (!result || !result.isFinal) return;
+    const transcript = result[0].transcript.trim();
+    if (!transcript) return;
+    const now = Date.now();
+    if (transcript === lastRecResult && now - lastRecTime < 1500) return;
+    lastRecResult = transcript;
+    lastRecTime = now;
+    stopListening();
+    processInput(transcript);
+  };
+  rec.onerror = function (e) {
+    stopListening();
+    const micBtn = document.getElementById('micBtn');
+    micBtn.classList.add('error');
+    micBtn.classList.remove('listening', 'ok');
+    const errMap = {
+      'not-allowed': ['माइक की अनुमति दें।', 'Microphone permission denied.'],
+      'no-speech': ['कुछ सुनाई नहीं दिया।', 'No speech detected.'],
+      'network': ['नेटवर्क समस्या।', 'Network error.'],
+      'service-not-allowed': ['सेवा उपलब्ध नहीं।', 'Speech service unavailable.'],
+      'audio-capture': ['माइक नहीं मिला।', 'No microphone found.']
+    };
+    const pair = errMap[e.error] || ['माइक में समस्या।', 'Microphone error.'];
+    setDualStatus('', pair[0], pair[1]);
+    showRetryButton();
+  };
+  rec.onend = function () {
+    if (isListening) stopListening();
+  };
+  return rec;
+}
+
+function speak(text) {
+  if (isMuted || !window.speechSynthesis || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
+    utter.rate = 0.95;
+    window.speechSynthesis.speak(utter);
+  } catch (e) {}
+}
+
+function toggleMic() {
+  if (isListening) {
+    stopListening();
+    return;
+  }
+  if (!SpeechRecognitionAPI) {
+    setDualStatus('', 'यह ब्राउज़र बोलना सपोर्ट नहीं करता। नीचे टाइप करें।', 'Voice not supported in this browser. Please type below.');
+    return;
+  }
+  startListening();
+}
+
+function startListening() {
+  if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
+  recognition = setupRecognition();
+  if (!recognition) return;
+  isListening = true;
+  const micBtn = document.getElementById('micBtn');
+  micBtn.classList.add('listening');
+  micBtn.classList.remove('ok', 'error');
+  document.getElementById('micHint').textContent = currentLang === 'hi' ? 'सुन रहा हूँ...' : 'Listening...';
+  try {
+    recognition.start();
+  } catch (e) {
+    stopListening();
+    return;
+  }
+  micTimeout = setTimeout(() => stopListening(), 8000);
+}
+
+function stopListening() {
+  isListening = false;
+  if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
+  if (recognition) { try { recognition.stop(); } catch (e) {} recognition = null; }
+  const micBtn = document.getElementById('micBtn');
+  micBtn.classList.remove('listening');
+  document.getElementById('micHint').textContent = LABELS[currentLang].micHint;
+}
+
+function showRetryButton() {
+  const actions = document.getElementById('statusActions');
+  actions.replaceChildren();
+  const btn = document.createElement('button');
+  btn.className = 'btn-retry';
+  btn.textContent = currentLang === 'hi' ? 'फिर से बोलें' : 'Retry';
+  btn.onclick = function () { actions.replaceChildren(); toggleMic(); };
+  actions.appendChild(btn);
+}
+
+function muteChanged() {
+  isMuted = document.getElementById('muteChk').checked;
+  document.getElementById('muteLabel').textContent = isMuted ? '🔇' : '🔊';
+  if (isMuted && window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
+}
+
+/* ===== UI ===== */
+
+let appState;
+
+function renderStatus() {
+  const heardEl = document.getElementById('statusHeard');
+  const replyEl = document.getElementById('statusReply');
+  if (!lastStatus) {
+    heardEl.textContent = '';
+    replyEl.textContent = '';
+    return;
+  }
+  heardEl.textContent = lastStatus.heard
+    ? (currentLang === 'hi' ? 'सुना: ' : 'Heard: ') + lastStatus.heard
+    : '';
+  replyEl.textContent = currentLang === 'hi' ? lastStatus.hi : lastStatus.en;
+}
+
+function setDualStatus(heard, hiReply, enReply) {
+  lastStatus = { heard, hi: hiReply, en: enReply };
+  renderStatus();
+}
+
+function processInput(text) {
+  if (!text || !text.trim()) return;
+  if (isListening) stopListening();
+
+  const today = getToday();
+  const now = new Date().toISOString();
+  const prevState = appState;
+  const prevSnap = { customers: deepCopy(prevState.customers), giveaways: deepCopy(prevState.giveaways) };
+
+  const result = step(prevState, text, { today, lang: currentLang, now });
+  const otherLang = currentLang === 'hi' ? 'en' : 'hi';
+  const otherResult = step(prevState, text, { today, lang: otherLang, now });
+
+  // Only push undo snapshot when customers or giveaways actually changed
+  const nextSnap = { customers: result.state.customers, giveaways: result.state.giveaways };
+  if (JSON.stringify(prevSnap) !== JSON.stringify(nextSnap)) {
+    undoStack.push(prevSnap);
+    if (undoStack.length > 10) undoStack.shift();
+    document.getElementById('undoBtn').disabled = false;
+  }
+
+  appState = result.state;
+  saveState(appState);
+
+  const hiReply = currentLang === 'hi' ? result.reply : otherResult.reply;
+  const enReply = currentLang === 'en' ? result.reply : otherResult.reply;
+  setDualStatus(text, hiReply, enReply);
+
+  renderActions();
+  renderAll();
+  speak(result.reply);
+
+  const micBtn = document.getElementById('micBtn');
+  if (result.ok) {
+    micBtn.classList.add('ok');
+    micBtn.classList.remove('error');
+    setTimeout(() => micBtn.classList.remove('ok'), 1500);
+  }
+
+  checkChipDone(result.flow);
+}
+
+function submitText() {
+  const input = document.getElementById('textInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  processInput(text);
+}
+
+function doUndo() {
+  if (undoStack.length === 0) return;
+  const snap = undoStack.pop();
+  appState.customers = snap.customers;
+  appState.giveaways = snap.giveaways;
+  appState.pending = null;
+  saveState(appState);
+  renderAll();
+  renderActions();
+  setDualStatus('', 'वापस किया।', 'Undone.');
+  document.getElementById('undoBtn').disabled = undoStack.length === 0;
+}
+
+function showResetConfirm() {
+  document.getElementById('confirmOverlay').style.display = 'flex';
+  document.getElementById('confirmMsg').textContent = LABELS[currentLang].confirmMsg;
+  document.getElementById('confirmYes').textContent = LABELS[currentLang].confirmYes;
+  document.getElementById('confirmNo').textContent = LABELS[currentLang].confirmNo;
+}
+
+function hideResetConfirm() {
+  document.getElementById('confirmOverlay').style.display = 'none';
+}
+
+function doReset() {
+  hideResetConfirm();
+  try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  appState = makeSeed(getToday());
+  appState.pending = null;
+  undoStack = [];
+  dismissedLate = new Set();
+  chipsDone = new Set();
+  saveState(appState);
+  renderAll();
+  renderActions();
+  renderChips();
+  setDualStatus('', 'रीसेट हो गया।', 'Reset done.');
+  document.getElementById('undoBtn').disabled = true;
+}
+
+function renderAll() {
+  renderGiveawayCard();
+  renderLateCard();
+  renderLearnedCard();
+}
+
+function renderGiveawayCard() {
+  const today = getToday();
+  const todayTotal = totalForDay(appState.giveaways, today);
+  const wt = weekTotal(appState.giveaways, today);
+  const me = monthEstimate(appState.giveaways, today);
+  const bars = weekBars(appState.giveaways, today);
+  const maxBar = Math.max(...bars.map(b => b.total), 1);
+
+  const todayEl = document.getElementById('giveawayToday');
+  todayEl.textContent = '';
+  const amtSpan = document.createElement('span');
+  amtSpan.textContent = '₹' + todayTotal;
+  todayEl.appendChild(amtSpan);
+  const smallEl = document.createElement('small');
+  smallEl.textContent = currentLang === 'hi' ? ' आज' : ' today';
+  todayEl.appendChild(smallEl);
+
+  const barsRow = document.getElementById('barsRow');
+  barsRow.replaceChildren();
+  const dayLabels = currentLang === 'hi'
+    ? ['र', 'सो', 'मं', 'बु', 'गु', 'शु', 'श']
+    : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  bars.forEach(b => {
+    const col = document.createElement('div');
+    col.className = 'bar-col';
+    const bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.style.height = Math.max(2, (b.total / maxBar) * 44) + 'px';
+    bar.title = `${b.day}: ₹${b.total}`;
+    if (b.daysAgo === 0) bar.style.background = '#388E3C';
+    col.appendChild(bar);
+    const label = document.createElement('div');
+    label.className = 'bar-label';
+    const dayDate = localDateFromStr(b.day);
+    label.textContent = dayLabels[dayDate.getDay()];
+    col.appendChild(label);
+    barsRow.appendChild(col);
+  });
+
+  const estEl = document.getElementById('estimateLine');
+  estEl.textContent = `₹${wt} / 7 × 30 = ₹${me} (${currentLang === 'hi' ? 'महीने का अंदाज़ा' : 'month estimate'})`;
+}
+
+function renderLateCard() {
+  const today = getToday();
+  const late = getLateCustomers(appState.customers, today);
+  const container = document.getElementById('lateContainer');
+  container.replaceChildren();
+
+  const visible = late.filter(c => !dismissedLate.has(c.id));
+
+  if (visible.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = currentLang === 'hi' ? '🎉 कोई लेट नहीं!' : '🎉 No one is late!';
+    container.appendChild(empty);
+    return;
+  }
+
+  visible.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'late-card';
+    const name = document.createElement('div');
+    name.className = 'late-name';
+    name.textContent = c.name;
+    card.appendChild(name);
+    const info = document.createElement('div');
+    info.className = 'late-info';
+    info.textContent = currentLang === 'hi'
+      ? `${c.daysSince} दिन से नहीं आए (हमेशा ${c.gap} दिन में आते हैं)`
+      : `${c.daysSince} days away (usually every ${c.gap} days)`;
+    card.appendChild(info);
+    const actions = document.createElement('div');
+    actions.className = 'late-actions';
+    const callBtn = document.createElement('button');
+    callBtn.className = 'btn-call';
+    callBtn.textContent = currentLang === 'hi' ? '📞 कॉल (डेमो)' : '📞 Call (demo)';
+    callBtn.onclick = function () { showToast(currentLang === 'hi' ? 'डेमो है, कोई कॉल नहीं किया गया।' : 'Demo only, no call made.'); };
+    actions.appendChild(callBtn);
+    const dismissBtn = document.createElement('button');
+    dismissBtn.className = 'btn-dismiss';
+    dismissBtn.textContent = currentLang === 'hi' ? 'हटाओ' : 'Dismiss';
+    dismissBtn.onclick = function () { dismissedLate.add(c.id); renderLateCard(); };
+    actions.appendChild(dismissBtn);
+    card.appendChild(actions);
+    container.appendChild(card);
+  });
+}
+
+function renderLearnedCard() {
+  const taught = getTaughtAliases(appState.customers);
+  const container = document.getElementById('learnedContainer');
+  container.replaceChildren();
+  if (taught.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = currentLang === 'hi' ? '✨ अभी कुछ नहीं सीखा' : '✨ Nothing learned yet';
+    container.appendChild(empty);
+    return;
+  }
+  taught.forEach(t => {
+    const item = document.createElement('div');
+    item.className = 'learned-item';
+    const b = document.createElement('b');
+    b.textContent = t.alias;
+    item.appendChild(b);
+    item.appendChild(document.createTextNode(' → ' + t.name));
+    container.appendChild(item);
+  });
+}
+
+function renderActions() {
+  const actions = document.getElementById('statusActions');
+  actions.replaceChildren();
+  const pending = appState.pending;
+  if (!pending) return;
+
+  if (pending.type === 'WHO' && !pending.candidateId) {
+    appState.customers.forEach(c => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-customer';
+      btn.textContent = c.name;
+      btn.onclick = function () { processInput(c.name); };
+      actions.appendChild(btn);
+    });
+    const cancel = document.createElement('button');
+    cancel.className = 'btn-cancel';
+    cancel.textContent = currentLang === 'hi' ? 'रद्द' : 'Cancel';
+    cancel.onclick = function () { processInput('nahi'); };
+    actions.appendChild(cancel);
+  } else if (pending.type === 'WHO' && pending.candidateId) {
+    const yes = document.createElement('button');
+    yes.className = 'btn-confirm';
+    yes.textContent = currentLang === 'hi' ? 'हाँ' : 'Yes';
+    yes.onclick = function () { processInput('haan'); };
+    actions.appendChild(yes);
+    const no = document.createElement('button');
+    no.className = 'btn-cancel';
+    no.textContent = currentLang === 'hi' ? 'नहीं' : 'No';
+    no.onclick = function () { processInput('nahi'); };
+    actions.appendChild(no);
+  } else if (pending.type === 'AMOUNT') {
+    const cancel = document.createElement('button');
+    cancel.className = 'btn-cancel';
+    cancel.textContent = currentLang === 'hi' ? 'रद्द' : 'Cancel';
+    cancel.onclick = function () { processInput('nahi'); };
+    actions.appendChild(cancel);
+  }
+}
+
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+/* ===== CHIPS ===== */
+
+const CHIP_DATA = {
+  hi: [
+    { num: 1, text: 'तीन रुपये छोड़े', flow: 'giveaway' },
+    { num: 2, text: 'मीना दीदी आई', flow: 'visit' },
+    { num: 3, text: 'चश्मे वाले अंकल आए', flow: 'who' },
+    { num: 4, text: 'हाँ', flow: 'taught' },
+    { num: 5, text: 'इस हफ्ते क्या छूट रहा है?', flow: 'summary' }
+  ],
+  en: [
+    { num: 1, text: 'Gave away ₹3', flow: 'giveaway' },
+    { num: 2, text: 'Meena didi came', flow: 'visit' },
+    { num: 3, text: 'Uncle in glasses came', flow: 'who' },
+    { num: 4, text: 'Yes', flow: 'taught' },
+    { num: 5, text: 'This week summary', flow: 'summary' }
+  ]
+};
+
+function renderChips() {
+  const container = document.getElementById('chipsContainer');
+  container.replaceChildren();
+  CHIP_DATA[currentLang].forEach(cd => {
+    const chip = document.createElement('button');
+    chip.className = 'chip' + (chipsDone.has(cd.num) ? ' done' : '');
+    const numSpan = document.createElement('span');
+    numSpan.className = 'chip-num';
+    numSpan.textContent = chipsDone.has(cd.num) ? '✓' : String(cd.num);
+    chip.appendChild(numSpan);
+    chip.appendChild(document.createTextNode(cd.text));
+    chip.onclick = function () { processInput(cd.text); };
+    container.appendChild(chip);
+  });
+}
+
+function checkChipDone(flow) {
+  if (!flow) return;
+  if (flow === 'giveaway') chipsDone.add(1);
+  if (flow === 'visit') chipsDone.add(2);
+  if (flow === 'who') chipsDone.add(3);
+  if (flow === 'taught') chipsDone.add(4);
+  if (flow === 'summary') chipsDone.add(5);
+  renderChips();
+}
+
+/* ===== LANGUAGE SWITCH ===== */
+
+const LABELS = {
+  hi: {
+    tagline: 'आपकी दुकान की छोटी सी याददाश्त',
+    micHint: 'टैप करें और बोलें',
+    micAria: 'टैप करें और बोलें',
+    send: 'भेजें',
+    placeholder: 'यहाँ लिखें...',
+    chipsTitle: '▶ गाइड डेमो — क्रम से करें (3 के बाद Sharma ji चुनें):',
+    giveawayTitle: 'छूट / दान',
+    lateTitle: 'लेट ग्राहक',
+    learnedTitle: 'सीखे हुए शब्द',
+    undo: '↩ वापस',
+    reset: 'रीसेट डेमो',
+    sessionNote: 'केवल इस सत्र के लिए सेव किया गया',
+    confirmMsg: 'सब रीसेट करें?',
+    confirmYes: 'हाँ',
+    confirmNo: 'नहीं'
+  },
+  en: {
+    tagline: "Your shop's little memory",
+    micHint: 'Tap and speak',
+    micAria: 'Tap and speak',
+    send: 'Send',
+    placeholder: 'Type here...',
+    chipsTitle: '▶ Guided demo — tap in order (after 3, tap Sharma ji):',
+    giveawayTitle: 'Given Away',
+    lateTitle: 'Late Regulars',
+    learnedTitle: 'Words Learned',
+    undo: '↩ Undo',
+    reset: 'Reset Demo',
+    sessionNote: 'Saved for this session only',
+    confirmMsg: 'Reset everything?',
+    confirmYes: 'Yes',
+    confirmNo: 'No'
+  }
+};
+
+function switchLang(lang) {
+  currentLang = lang;
+  document.getElementById('btnHi').classList.toggle('active', lang === 'hi');
+  document.getElementById('btnEn').classList.toggle('active', lang === 'en');
+  const L = LABELS[lang];
+  document.getElementById('tagline').textContent = L.tagline;
+  document.getElementById('micHint').textContent = isListening ? (lang === 'hi' ? 'सुन रहा हूँ...' : 'Listening...') : L.micHint;
+  document.getElementById('micBtn').setAttribute('aria-label', L.micAria);
+  document.getElementById('sendBtn').textContent = L.send;
+  document.getElementById('textInput').placeholder = L.placeholder;
+  document.getElementById('chipsTitle').textContent = L.chipsTitle;
+  document.getElementById('giveawayTitle').textContent = L.giveawayTitle;
+  document.getElementById('lateTitle').textContent = L.lateTitle;
+  document.getElementById('learnedTitle').textContent = L.learnedTitle;
+  document.getElementById('undoLabel').textContent = L.undo;
+  document.getElementById('resetLabel').textContent = L.reset;
+  document.getElementById('sessionNote').textContent = L.sessionNote;
+  document.getElementById('confirmMsg').textContent = L.confirmMsg;
+  document.getElementById('confirmYes').textContent = L.confirmYes;
+  document.getElementById('confirmNo').textContent = L.confirmNo;
+  document.documentElement.lang = lang;
+  renderStatus();
+  renderActions();
+  renderChips();
+  renderAll();
+}
+
+/* ===== INIT ===== */
+
+function init() {
+  appState = loadState();
+  appState.pending = null;
+  if (!storageAvailable) {
+    document.getElementById('sessionNote').style.display = 'block';
+  }
+  setDualStatus('', 'बोलें या नीचे से चुनें।', 'Tap mic or pick a chip below.');
+  switchLang('hi');
+  document.getElementById('textInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); submitText(); }
+  });
+
+  if (location.search.includes('test')) {
+    runTests();
+  }
+}
+
+/* ===== TESTS ===== */
+
+function runTests() {
+  const panel = document.getElementById('testPanel');
+  panel.style.display = 'block';
+  panel.replaceChildren();
+  let passed = 0, failed = 0;
+  const failures = [];
+  const fixedToday = '2026-06-15';
+
+  function assert(condition, name) {
+    if (condition) {
+      passed++;
+    } else {
+      failed++;
+      failures.push(name);
+    }
+  }
+
+  function assertEq(actual, expected, name) {
+    if (actual === expected) {
+      passed++;
+    } else {
+      failed++;
+      failures.push(name + ': expected ' + JSON.stringify(expected) + ', got ' + JSON.stringify(actual));
+    }
+  }
+
+  // Parser: normalize
+  assertEq(normalize('Hello World!'), 'hello world', 'normalize basic');
+  assertEq(normalize('३ रुपये'), '3 रुपये', 'normalize devanagari digits');
+  assertEq(normalize('छो\u095Cे'), 'छोडे', 'normalize precomposed nukta removal');
+  assertEq(normalize('छो\u0921\u093Cे'), 'छोडे', 'normalize decomposed nukta removal');
+  assertEq(normalize('हाँ'), 'हां', 'normalize chandrabindu to anusvara');
+  assertEq(normalize('तीन रुपये छोड़े।'), 'तीन रुपये छोडे', 'normalize strips devanagari danda');
+
+  // Amount parsing: Roman, Devanagari, English, Digits, Boundaries, Invalid
+  assertEq(parseAmount('3'), 3, 'amount: digit');
+  assertEq(parseAmount('₹3'), 3, 'amount: ₹ prefix');
+  assertEq(parseAmount('3₹'), 3, 'amount: ₹ suffix');
+  assertEq(parseAmount('rs 3'), 3, 'amount: rs prefix');
+  assertEq(parseAmount('rs3'), 3, 'amount: rs compact');
+  assertEq(parseAmount('3 rupaye'), 3, 'amount: rupaye suffix');
+  assertEq(parseAmount('teen'), 3, 'amount: word teen');
+  assertEq(parseAmount('tin'), 3, 'amount: word tin');
+  assertEq(parseAmount('तीन'), 3, 'amount: devanagari teen');
+  assertEq(parseAmount('पाँच'), 5, 'amount: devanagari paanch with chandrabindu');
+  assertEq(parseAmount('३'), 3, 'amount: devanagari digit ३');
+  assertEq(parseAmount('ten'), 10, 'amount: english ten');
+  assertEq(parseAmount('twenty'), 20, 'amount: english twenty');
+  assertEq(parseAmount('fifty'), 50, 'amount: english fifty');
+  assertEq(parseAmount('hundred'), 100, 'amount: english hundred');
+  assertEq(parseAmount('1'), 1, 'amount: boundary 1');
+  assertEq(parseAmount('500'), 500, 'amount: boundary 500');
+  assertEq(parseAmount('0'), 'invalid', 'amount: invalid 0');
+  assertEq(parseAmount('501'), 'invalid', 'amount: invalid 501');
+  assertEq(parseAmount('-5'), 'invalid', 'amount: invalid negative');
+  assertEq(parseAmount('3.5'), 'invalid', 'amount: invalid decimal 3.5');
+  assertEq(parseAmount('3.3'), 'invalid', 'amount: invalid decimal 3.3');
+  assertEq(parseAmount('3 ya 5'), 'invalid', 'amount: invalid two numbers');
+  assertEq(parseAmount('hello'), null, 'amount: no number');
+
+  // Intent detection & priority
+  assertEq(detectIntent('teen rupaye chhode'), 'giveaway', 'intent: giveaway');
+  assertEq(detectIntent('Meena didi aayi'), 'visit', 'intent: visit');
+  assertEq(detectIntent('hafte'), 'summary', 'intent: summary hafte');
+  assertEq(detectIntent('Is hafte kya chhoot raha hai?'), 'summary', 'intent: summary full');
+  assertEq(detectIntent('haan'), 'yes', 'intent: yes');
+  assertEq(detectIntent('nahi'), 'no', 'intent: no');
+  assertEq(detectIntent('random text'), 'unknown', 'intent: unknown');
+  assertEq(detectIntent('हफ्ते'), 'summary', 'intent: summary devanagari');
+  assertEq(detectIntent('छोड़'), 'giveaway', 'intent: giveaway छोड precomposed nukta');
+  assertEq(detectIntent('छो\u0921\u093C'), 'giveaway', 'intent: giveaway छोड decomposed nukta');
+  assertEq(detectIntent('छोडे'), 'giveaway', 'intent: giveaway छोडे without nukta');
+  assertEq(detectIntent('छोड़े'), 'giveaway', 'intent: giveaway छोड़े with nukta');
+  assertEq(detectIntent('hafte chhode'), 'summary', 'intent priority: summary > giveaway');
+  assertEq(detectIntent('chhode aayi'), 'giveaway', 'intent priority: giveaway > visit');
+  assertEq(detectIntent('aayi haan'), 'visit', 'intent priority: visit > yes');
+
+  // Seed data & Selectors
+  const seedState = makeSeed(fixedToday);
+  seedState.pending = null;
+
+  const meena = seedState.customers.find(c => c.name === 'Meena didi');
+  assertEq(averageGap(meena.visits), 5, 'seed: meena average gap');
+  assertEq(daysSinceLastVisit(meena, fixedToday), 12, 'seed: meena days since last');
+  assert(isLate(meena, fixedToday), 'seed: meena is late');
+
+  const sharma = seedState.customers.find(c => c.name === 'Sharma ji');
+  assertEq(averageGap(sharma.visits), 3, 'seed: sharma average gap');
+  assertEq(daysSinceLastVisit(sharma, fixedToday), 1, 'seed: sharma days since last');
+  assert(!isLate(sharma, fixedToday), 'seed: sharma not late');
+
+  const lakshmi = seedState.customers.find(c => c.name === 'Lakshmi aunty');
+  assertEq(averageGap(lakshmi.visits), 7, 'seed: lakshmi average gap');
+  assertEq(daysSinceLastVisit(lakshmi, fixedToday), 5, 'seed: lakshmi days since last');
+  assert(!isLate(lakshmi, fixedToday), 'seed: lakshmi not late');
+
+  assertEq(weekTotal(seedState.giveaways, fixedToday), 40, 'seed: week total ₹40');
+  assertEq(monthEstimate(seedState.giveaways, fixedToday), 171, 'seed: month estimate ₹171');
+  assertEq(totalForDay(seedState.giveaways, fixedToday), 5, 'seed: today total ₹5');
+
+  // Strict late & averageGap edge cases
+  const strictEqual = { id: 'x1', name: 'X1', aliases: [], visits: [daysAgo(6, fixedToday), daysAgo(3, fixedToday)] };
+  assertEq(averageGap(strictEqual.visits), 3, 'strict late: gap 3');
+  assertEq(daysSinceLastVisit(strictEqual, fixedToday), 3, 'strict late: days 3');
+  assert(!isLate(strictEqual, fixedToday), 'strict late: equal gap not late');
+  const strictOver = { id: 'x2', name: 'X2', aliases: [], visits: [daysAgo(7, fixedToday), daysAgo(4, fixedToday)] };
+  assert(isLate(strictOver, fixedToday), 'strict late: gap + 1 is late');
+  assertEq(averageGap([fixedToday]), 7, 'averageGap: <2 visits defaults to 7');
+  assertEq(averageGap(['2026-06-10', '2026-06-01', '2026-06-05']), 5, 'averageGap: unsorted visits rounded');
+
+  // Day difference across DST transitions (spring forward & fall back)
+  assertEq(daysBetween('2026-03-07', '2026-03-09'), 2, 'daysBetween across spring DST');
+  assertEq(daysBetween('2026-10-31', '2026-11-02'), 2, 'daysBetween across fall DST');
+
+  // Engine flow tests (pure, non-mutating)
+  const ctx = { today: fixedToday, lang: 'en' };
+
+  // Input immutability + valid giveaway on fixedToday
+  let testState = deepCopy(seedState);
+  const frozenBefore = JSON.stringify(testState);
+  let r = step(testState, 'teen rupaye chhode', ctx);
+  assertEq(JSON.stringify(testState), frozenBefore, 'engine: never mutates input');
+  assert(r.ok, 'flow: giveaway ok');
+  assertEq(r.flow, 'giveaway', 'flow: giveaway flow');
+  assertEq(r.state.giveaways.length, testState.giveaways.length + 1, 'flow: giveaway added');
+  assertEq(r.state.giveaways[r.state.giveaways.length - 1].amount, 3, 'flow: giveaway amount');
+  assertEq(totalForDay(r.state.giveaways, fixedToday), 8, 'flow: giveaway assigned to fixedToday');
+
+  // Missing amount then follow-up preserves reason
+  testState = deepCopy(seedState);
+  r = step(testState, 'kam kiya', ctx);
+  assert(!r.ok, 'flow: missing amount not ok');
+  assert(r.state.pending && r.state.pending.type === 'AMOUNT' && r.state.pending.reason === 'discount', 'flow: pending AMOUNT reason');
+  r = step(r.state, 'paanch', ctx);
+  assert(r.ok, 'flow: follow-up amount ok');
+  assertEq(r.state.giveaways[r.state.giveaways.length - 1].amount, 5, 'flow: follow-up amount value');
+  assertEq(r.state.giveaways[r.state.giveaways.length - 1].reason, 'discount', 'flow: follow-up reason preserved');
+
+  // Invalid follow-up saves nothing
+  testState = deepCopy(seedState);
+  r = step(testState, 'chhode', ctx);
+  const beforeCount = r.state.giveaways.length;
+  for (const bad of ['blah', '0', '-3', '3.5', '501']) {
+    r = step(r.state, bad, ctx);
+    assertEq(r.state.giveaways.length, beforeCount, 'flow: invalid follow-up (' + bad + ') no save');
+    assert(r.state.pending && r.state.pending.type === 'AMOUNT', 'flow: still pending after ' + bad);
+  }
+
+  // Clear command cancels pending
+  r = step(r.state, 'Meena didi aayi', ctx);
+  assert(r.ok && r.flow === 'visit', 'flow: clear command overrides pending');
+  assertEq(r.state.pending, null, 'flow: clear command clears pending');
+
+  // Duplicate same-day visit
+  testState = deepCopy(seedState);
+  testState.customers[1].visits.push(fixedToday);
+  const visitsBefore = testState.customers[1].visits.length;
+  r = step(testState, 'Sharma ji aaye', ctx);
+  assertEq(r.state.customers[1].visits.length, visitsBefore, 'flow: duplicate visit not added');
+  assert(r.ok, 'flow: duplicate visit still ok');
+
+  // Teach then silent resolve + haan before candidate
+  testState = deepCopy(seedState);
+  r = step(testState, 'chashme wale uncle aaye', ctx);
+  assertEq(r.flow, 'who', 'flow: teach who');
+  assert(r.state.pending && r.state.pending.type === 'WHO', 'flow: pending WHO');
+  r = step(r.state, 'haan', ctx);
+  assert(!r.ok && r.flow === 'none', 'flow: haan before candidate repeats question');
+  assert(r.state.pending && r.state.pending.type === 'WHO', 'flow: still pending WHO');
+  r = step(r.state, 'Sharma ji', ctx);
+  assertEq(r.flow, 'who', 'flow: teach candidate set');
+  assertEq(r.state.pending.candidateId, 'c2', 'flow: candidateId set');
+  r = step(r.state, 'haan', ctx);
+  assertEq(r.flow, 'taught', 'flow: taught');
+  assert(r.ok, 'flow: taught ok');
+  const sharmaTaught = r.state.customers.find(c => c.id === 'c2');
+  assert(sharmaTaught.aliases.some(a => a.text === 'chashme wale uncle' && a.taught), 'flow: alias saved');
+  r = step(r.state, 'chashme wale uncle aaye', ctx);
+  assertEq(r.flow, 'visit', 'flow: silent resolve');
+  assert(r.ok, 'flow: silent resolve ok');
+
+  // Alias max 40 chars
+  testState = deepCopy(seedState);
+  r = step(testState, 'bahut hi lambe chashme wale bade uncle ji aaye', ctx);
+  r = step(r.state, 'Sharma ji', ctx);
+  r = step(r.state, 'haan', ctx);
+  const longAlias = r.state.customers.find(c => c.id === 'c2').aliases.find(a => a.taught);
+  assert(longAlias && longAlias.text.length <= 40, 'flow: alias limited to 40 chars');
+
+  // Cancel changes nothing
+  testState = deepCopy(seedState);
+  r = step(testState, 'chashme wale uncle aaye', ctx);
+  r = step(r.state, 'nahi', ctx);
+  assertEq(r.state.pending, null, 'flow: cancel clears pending');
+  assert(!r.ok, 'flow: cancel not ok');
+  const sharmaAfterCancel = r.state.customers.find(c => c.id === 'c2');
+  assertEq(sharmaAfterCancel.aliases.length, seedState.customers.find(c => c.id === 'c2').aliases.length, 'flow: cancel no alias added');
+
+  // Undo restores
+  testState = deepCopy(seedState);
+  const snap = { customers: deepCopy(testState.customers), giveaways: deepCopy(testState.giveaways) };
+  r = step(testState, 'teen rupaye chhode', ctx);
+  assertEq(r.state.giveaways.length, snap.giveaways.length + 1, 'flow: before undo added');
+  const restored = { ...r.state, customers: snap.customers, giveaways: snap.giveaways, pending: null };
+  assertEq(restored.giveaways.length, snap.giveaways.length, 'flow: undo restores');
+
+  // "haan" and "nahi" alone, and unknown input changes nothing
+  testState = deepCopy(seedState);
+  r = step(testState, 'haan', ctx);
+  assert(!r.ok, 'flow: haan alone not ok');
+  assert(r.reply.includes('what') || r.reply.includes('क्या'), 'flow: haan alone reply');
+  r = step(testState, 'nahi', ctx);
+  assert(!r.ok, 'flow: nahi alone not ok');
+  assert(r.reply.includes('what') || r.reply.includes('क्या'), 'flow: nahi alone reply');
+  r = step(testState, 'random gibberish', ctx);
+  assert(!r.ok && r.flow === 'none', 'flow: unknown not ok');
+  assertEq(JSON.stringify(r.state.giveaways), JSON.stringify(testState.giveaways), 'flow: unknown changes no giveaways');
+  assertEq(JSON.stringify(r.state.customers), JSON.stringify(testState.customers), 'flow: unknown changes no customers');
+
+  // Render results
+  const summaryDiv = document.createElement('div');
+  summaryDiv.className = 'test-summary';
+  summaryDiv.textContent = `Tests: ${passed} passed, ${failed} failed`;
+  summaryDiv.style.color = failed > 0 ? '#F44' : '#4F4';
+  panel.appendChild(summaryDiv);
+
+  if (failed > 0) {
+    failures.forEach(f => {
+      const line = document.createElement('div');
+      line.className = 'test-fail';
+      line.textContent = '✗ ' + f;
+      panel.appendChild(line);
+    });
+  } else {
+    const passLine = document.createElement('div');
+    passLine.className = 'test-pass';
+    passLine.textContent = `✓ All ${passed} assertions passed`;
+    panel.appendChild(passLine);
+  }
+}
+
+init();
+</script>
+</body>
+</html>
