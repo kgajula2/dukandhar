@@ -5,7 +5,12 @@
       "firebase.json",
       ".firebaserc",
       ".gitignore",
+      ".git",
+      ".git/**",
+      ".firebase",
+      ".firebase/**",
       "**/.*",
+      "**/.*/**",
       "**/node_modules/**"
     ]
   }
