@@ -1338,12 +1338,53 @@ function updateMicFromPermState() {
 }
 
 let recSeq = 0;
+let startSeq = 0;
 let stopRequested = false;
 let liveRecognition = null;
+let liveRecEndWaiters = [];
+let pendingStartTimer = null;
+let speakSeq = 0;
+let speakGuardTimer = null;
+let audioCooldownUntil = 0;
+
+function flushLiveRecEndWaiters() {
+  if (liveRecEndWaiters.length === 0) return;
+  const cbs = liveRecEndWaiters.slice();
+  liveRecEndWaiters = [];
+  cbs.forEach(fn => { try { fn(); } catch (e) {} });
+}
+
+function cancelQueuedStart() {
+  startSeq++;
+  if (pendingStartTimer) {
+    clearTimeout(pendingStartTimer);
+    pendingStartTimer = null;
+  }
+}
+
+function abortActiveRecognition() {
+  cancelQueuedStart();
+  if (liveRecognition) {
+    recSeq++;
+    try { liveRecognition.abort(); } catch (e) {}
+  }
+  if (recognition) {
+    recSeq++;
+    try { recognition.abort(); } catch (e) {}
+    recognition = null;
+  }
+}
 
 function preCancelSpeech() {
-  if (window.speechSynthesis && (window.speechSynthesis.speaking || micState === 'speaking')) {
-    try { window.speechSynthesis.cancel(); } catch (e) {}
+  if (!window.speechSynthesis) return;
+  try {
+    const isActuallyPlaying = !!window.speechSynthesis.speaking;
+    if (isActuallyPlaying || window.speechSynthesis.pending || micState === 'speaking') {
+      window.speechSynthesis.cancel();
+      if (isActuallyPlaying) audioCooldownUntil = Math.max(audioCooldownUntil, Date.now() + 160);
+      finishSpeaking();
+    }
+  } catch (e) {
     finishSpeaking();
   }
 }
@@ -1352,10 +1393,10 @@ function normalizeSpokenNumbers(text) {
   let t = text;
   // Spoken Devanagari English loanwords & transliterated digits (when Chrome hi-IN hears English)
   t = t.replace(/वन/g, '1').replace(/टू/g, '2').replace(/थ्री/g, '3').replace(/फोर/g, '4')
-       .replace(/फाइव|फ़ाइव/g, '5').replace(/सिक्स/g, '6').replace(/सेवन/g, '7').replace(/एट/g, '8')
+       .replace(/फाइव|फ़ाइव|पाइव/g, '5').replace(/सिक्स/g, '6').replace(/सेवन/g, '7').replace(/एट/g, '8')
        .replace(/नाइन/g, '9').replace(/टेन/g, '10').replace(/ट्वेंटी/g, '20').replace(/थर्टी/g, '30')
        .replace(/फोर्टी/g, '40').replace(/फिफ्टी/g, '50').replace(/हंड्रेड/g, '100');
-  // Hindi 11..99 Devanagari words -> digits (so spoken amounts >10 parse cleanly)
+  // Hindi 1..99 Devanagari words -> digits (longer compounds first so e.g. सैंतीस/सत्ताइस don't split)
   const hiMap = [
     ['ग्यारह',11],['बारह',12],['तेरह',13],['चौदह',14],['पंद्रह',15],['सोलह',16],['सत्रह',17],['अठारह',18],['उन्नीस',19],
     ['पच्चीस',25],['तीस',30],['पैंतीस',35],['चालीस',40],['पैंतालीस',45],['साठ',60],['सत्तर',70],['अस्सी',80],['नब्बे',90]
@@ -1378,7 +1419,7 @@ function normalizeSpokenNumbers(text) {
     });
   t = t.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/gi,
     (_, tn, u) => String(tens[tn.toLowerCase()] + units[u.toLowerCase()]));
-  t = t.replace(/\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|thirty|forty|sixty|seventy|eighty|ninety)\b/gi,
+  t = t.replace(/\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|thirty|forty|sixty|seventy|ninety|eighty)\b/gi,
     (m) => String(({ ...teens, ...tens })[m.toLowerCase()]));
   return t;
 }
@@ -1386,20 +1427,21 @@ function normalizeSpokenNumbers(text) {
 function normalizeSpeechTranscript(raw) {
   let t = (raw || '').trim();
   if (!t) return t;
-  // Clean common currency decimal ".00" & "Rs." artifacts from speech ASR
+  // Clean common currency decimal ".00" & "Rs." / "रु." artifacts from speech ASR
   t = t.replace(/([₹\d])\.00\b/g, '$1');
   t = t.replace(/\brs\.?\s*(\d+)/gi, 'rs $1');
+  t = t.replace(/(?:^|\s)रु\.?\s*(\d+)/g, ' rs $1');
   // Transliterated English ASR when browser stays in hi-IN mode
-  t = t.replace(/गिव\s*अवे|गेव\s*अवे|गिवअवे|गिव इन अवे|गिवन अवे/g, 'gave away');
-  t = t.replace(/रूपीस|रुपीस|रुपीज|रूपीज़|रुपिस/g, 'rupaye');
+  t = t.replace(/(?:गिव|गेव|गीव|देव|दे|गे|गए|केव)\s*(?:अ\s*वे|वे|अबे|अभी)|गिवअवे|गिव इन अवे|गिवन अवे/g, 'gave away');
+  t = t.replace(/रूपीस|रुपीस|रुपीज|रूपीज़|रुपिस|रूपी|रुपी/g, 'rupaye');
   t = t.replace(/मीना दीदी केम|शर्मा जी केम|लक्ष्मी आंटी केम/g, s => s.replace(/केम/g, 'आई'));
   // Hindi ASR inflections and colloquial equivalents -> canonical keywords
-  t = t.replace(/छोड़ें|छोडें|छोड़ो|छोड़ना|छोड़िए|छोडा है|छोड़े हैं|छोड़ दिया|छोड़ दिए/g, 'छोड़े');
-  t = t.replace(/कम कर दिए|कम कर दिया|माफ किए|माफ किया|माफ़ किए|माफ़ किया|डिस्काउंट/g, 'कम किया');
+  t = t.replace(/छोड़ें|छोडें|छोड़ो|छोड़ना|छोड़िए|छोडा है|छोड़े हैं|छोड़ दिया|छोड़ दिए|छोड़ दी/g, 'छोड़े');
+  t = t.replace(/कम कर दिए|कम कर दिया|माफ किए|माफ किया|माफ़ किए|माफ़ किया|माफ कर दिए|माफ कर दिया|डिस्काउंट/g, 'कम किया');
   t = t.replace(/मुफ्त|मुफ़्त|फ्री में/g, 'फ्री');
-  t = t.replace(/आईं|आयीं|आयी/g, 'आई');
-  t = t.replace(/आये|आएं/g, 'आए');
-  t = t.replace(/रुपए|रूपए|रूपये|रुपया/g, 'rupaye');
+  t = t.replace(/आ\s*गईं?|आ\s*गयीं?|आईं|आयीं|आयी/g, 'आई');
+  t = t.replace(/आ\s*गए|आ\s*गये|आ\s*गया|आये|आएं/g, 'आए');
+  t = t.replace(/रुपये|रुपए|रूपए|रूपये|रुपया|रुपिया|रुपिए|रुपयों/g, 'rupaye');
   t = t.replace(/\b(rupay|rupaiye|rupees|rupee|bucks)\b/gi, 'rupaye');
   t = t.replace(/सप्ताह|वीकली समरी|समरी|हफ्ते का हिसाब|हिसाब बताओ/g, 'हफ्ते');
   t = t.replace(/हाँ जी|जी हाँ|सही है/g, 'हाँ');
@@ -1407,21 +1449,28 @@ function normalizeSpeechTranscript(raw) {
   // Strip trailing Hindi auxiliary verbs from visit sentences
   t = t.replace(/\s+(?:है|हैं|था|थे|थी)\s*$/g, '').trim();
   // Common customer name ASR variations
-  t = t.replace(/\bmina\b/gi, 'meena').replace(/\bsarma\b/gi, 'sharma').replace(/\blaxmi\b/gi, 'lakshmi');
+  t = t.replace(/\bmina\b/gi, 'meena').replace(/\bsarma\b/gi, 'sharma').replace(/\blaxmi\b/gi, 'lakshmi')
+       .replace(/\bsharma\s*g\b/gi, 'sharma ji').replace(/\bmeena\s*dd\b/gi, 'meena didi');
   // Spoken compound & Devanagari numbers -> digits
   t = normalizeSpokenNumbers(t);
+  // Romanized Hinglish ASR spelling variations
+  t = t.replace(/\b(chode|choda|chodi|chhodi)\b/gi, 'chhode');
+  t = t.replace(/\b(aa\s*gayi|aa\s*gai|aai|aa\s*gaye|aa\s*gaya)\b/gi, 'aayi');
   // English ASR giveaway / visit / summary / confirm phrasing
-  t = t.replace(/\b(give\s*away|given\s*away|giveaway|waived|waive|forgave)\b/gi, 'gave away');
-  t = t.replace(/\b(is here|has come|has arrived|arrived|came by)\b/gi, 'came');
+  t = t.replace(/\b(give\s+a?\s*way|gave\s+a?\s*way|given\s+away|giveaway|gay\s+away|waived|waive|forgave|wrote\s+off)\b/gi, 'gave away');
+  t = t.replace(/\b(is here|has come|has arrived|arrived|came by|came over|dropped by)\b/gi, 'came');
   t = t.replace(/\b(this week'?s summary|weekly report|show summary|summary)\b/gi, 'weekly summary');
   if (appState && appState.pending) {
     t = t.replace(/^(ok|okay|alright|sure|yep|yeah|confirm|ठीक है|ओके)$/i, 'haan');
   } else {
     const nNorm = normalize(t);
     const hasIntentAlready = detectIntent(t) !== 'unknown';
-    // If user said e.g. "gave 5 rupaye", "5 rupaye", "5 rs", "₹5" -> giveaway
-    if (!hasIntentAlready && parseAmount(t) !== null && parseAmount(t) !== 'invalid' &&
-        (/(?:\brupaye\b|\brs\b|\bgave\b|\bgive\b|\bcut\b|\bless\b|\bwaived\b|\boff\b|₹|दिया|दिए|छूट)/i.test(t) || /^\s*(?:rs\s*)?\d+\s*$/.test(nNorm))) {
+    const amt = parseAmount(t);
+    // If user said e.g. "5 rupaye", "पांच रुपये", "gave 5", "₹5", "five" -> giveaway
+    if (!hasIntentAlready && amt !== null && amt !== 'invalid' &&
+        (/(?:\brupaye\b|\brs\b|\bgave\b|\bgive\b|\bcut\b|\bless\b|\bwaived\b|\boff\b|\bfree\b|\bdiscount\b|₹|दिया|दिए|दी|छूट|माफ|माफ़|गए|गये|गया)/i.test(t) ||
+         /^\s*(?:rs\s*)?\d+\s*$/.test(nNorm) ||
+         (NUM_WORDS[nNorm] !== undefined && NUM_WORDS[nNorm] >= 1))) {
       t = 'gave away ' + t;
     }
   }
@@ -1431,28 +1480,56 @@ function normalizeSpeechTranscript(raw) {
 function dispatchVoiceTranscript(rawTranscript, alts) {
   if (!rawTranscript) return;
   const ctx = { today: getToday(), lang: currentLang, now: new Date().toISOString() };
-  const tryOrder = [rawTranscript, ...(alts || [])];
-  for (const cand of tryOrder) {
-    if (!cand) continue;
+  const cands = [rawTranscript, ...(alts || [])].filter(Boolean);
+  for (const cand of cands) {
     const res = step(appState, cand, ctx);
     if (res.ok || res.flow !== 'none') {
       processInput(rawTranscript, cand);
       return;
     }
   }
-  const cleaned = normalizeSpeechTranscript(rawTranscript);
-  processInput(rawTranscript, cleaned);
+  for (const cand of cands) {
+    const cleaned = normalizeSpeechTranscript(cand);
+    if (!cleaned || cleaned === cand) continue;
+    const res = step(appState, cleaned, ctx);
+    if (res.ok || res.flow !== 'none') {
+      processInput(rawTranscript, cleaned);
+      return;
+    }
+  }
+  processInput(rawTranscript, normalizeSpeechTranscript(rawTranscript));
 }
 
-function setupRecognition() {
+function setupRecognition(retryDepth) {
   if (!SpeechRecognitionAPI) return null;
   const rec = new SpeechRecognitionAPI();
   const mySeq = ++recSeq;
   let sessionFinalized = false;
   let sessionErrored = false;
   let lastInterim = '';
+  let pendingFinal = '';
+  let pendingAlts = [];
+  let finalCoalesceTimer = null;
   let heardSpeech = false;
   stopRequested = false;
+
+  const commitFinal = (text, alts) => {
+    if (finalCoalesceTimer) { clearTimeout(finalCoalesceTimer); finalCoalesceTimer = null; }
+    const chosen = (text || '').trim();
+    if (!chosen || mySeq !== recSeq || sessionFinalized) return;
+    const now = Date.now();
+    if (chosen === lastRecResult && now - lastRecTime < 1500) return;
+    lastRecResult = chosen;
+    lastRecTime = now;
+    sessionFinalized = true;
+    pendingFinal = '';
+    pendingAlts = [];
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
+    setMicState('processing');
+    if (recognition === rec) { try { rec.stop(); } catch (err) {} recognition = null; }
+    dispatchVoiceTranscript(chosen, alts || []);
+  };
 
   rec.continuous = false;
   rec.interimResults = true;
@@ -1461,11 +1538,13 @@ function setupRecognition() {
 
   rec.onstart = function () {
     if (mySeq !== recSeq) return;
+    recognitionDenied = false;
+    permState = 'granted';
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
     setMicState('listening');
     if (micTimeout) clearTimeout(micTimeout);
     micTimeout = setTimeout(() => {
-      if (mySeq === recSeq) stopListening();
+      if (mySeq === recSeq) stopListening(true);
     }, 8000);
   };
   rec.onaudiostart = function () {
@@ -1510,25 +1589,28 @@ function setupRecognition() {
       if (heardBubble && heardEl) {
         heardBubble.style.display = 'block';
         if (heardLabel) heardLabel.textContent = currentLang === 'hi' ? 'सुन रहे हैं:' : 'Hearing:';
-        heardEl.textContent = lastInterim;
+        heardEl.textContent = [finalText.trim(), lastInterim].filter(Boolean).join(' ');
       }
       const lbl = document.getElementById('micStateLabel');
       if (lbl) lbl.textContent = '"' + lastInterim.slice(0, 36) + '"';
     }
     const chosen = finalText.trim();
     if (!chosen) return;
-    const now = Date.now();
-    if (chosen === lastRecResult && now - lastRecTime < 1500) return;
-    lastRecResult = chosen;
-    lastRecTime = now;
-    sessionFinalized = true;
-    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
-    if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
-    setMicState('processing');
-    if (recognition === rec) { try { rec.stop(); } catch (err) {} recognition = null; }
-    dispatchVoiceTranscript(chosen, alts);
+    // If user is mid-utterance (finalized chunk + trailing interim), wait briefly before closing mic
+    if (interimText.trim()) {
+      pendingFinal = chosen;
+      pendingAlts = alts;
+      if (finalCoalesceTimer) clearTimeout(finalCoalesceTimer);
+      finalCoalesceTimer = setTimeout(() => {
+        const merged = [pendingFinal, lastInterim].filter(Boolean).join(' ').trim();
+        commitFinal(merged, pendingAlts);
+      }, 450);
+      return;
+    }
+    commitFinal(chosen, alts);
   };
   rec.onnomatch = function () {
+    if (finalCoalesceTimer) { clearTimeout(finalCoalesceTimer); finalCoalesceTimer = null; }
     if (mySeq !== recSeq || sessionFinalized) return;
     sessionErrored = true;
     setDualStatus('', 'स्पष्ट सुनाई नहीं दिया — फिर बोलें या टाइप करें।', "Didn't catch clear words — tap Retry or type.");
@@ -1536,7 +1618,11 @@ function setupRecognition() {
     showRetryButton();
   };
   rec.onerror = function (e) {
-    if (liveRecognition === rec) liveRecognition = null;
+    if (finalCoalesceTimer) { clearTimeout(finalCoalesceTimer); finalCoalesceTimer = null; }
+    if (liveRecognition === rec) {
+      liveRecognition = null;
+      flushLiveRecEndWaiters();
+    }
     if (mySeq !== recSeq) return;
     sessionErrored = true;
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
@@ -1551,6 +1637,22 @@ function setupRecognition() {
       return;
     }
     if (e.error === 'aborted') {
+      if (!stopRequested && !sessionFinalized) {
+        if (!retryDepth) {
+          cancelQueuedStart();
+          const qSeq = startSeq;
+          setMicState('starting');
+          pendingStartTimer = setTimeout(() => {
+            pendingStartTimer = null;
+            if (qSeq === startSeq && !capabilityIssue) startListening(1);
+          }, 240);
+          return;
+        }
+        setDualStatus('', 'माइक बीच में रुक गया — फिर से बोलें।', 'Mic was interrupted — tap Retry.');
+        setMicState(permState === 'denied' ? 'blocked' : 'idle');
+        showRetryButton();
+        return;
+      }
       setMicState(permState === 'denied' ? 'blocked' : 'idle');
       return;
     }
@@ -1586,24 +1688,28 @@ function setupRecognition() {
     }, 2500);
   };
   rec.onend = function () {
-    if (liveRecognition === rec) liveRecognition = null;
+    if (finalCoalesceTimer) { clearTimeout(finalCoalesceTimer); finalCoalesceTimer = null; }
+    if (liveRecognition === rec) {
+      liveRecognition = null;
+      flushLiveRecEndWaiters();
+    }
     if (mySeq !== recSeq) return;
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
     if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
     if (recognition === rec) recognition = null;
-    if (!sessionFinalized && !sessionErrored && lastInterim) {
-      const now = Date.now();
-      if (!(lastInterim === lastRecResult && now - lastRecTime < 1500)) {
-        lastRecResult = lastInterim;
-        lastRecTime = now;
-        sessionFinalized = true;
-        setMicState('processing');
-        dispatchVoiceTranscript(lastInterim, []);
+    if (!sessionFinalized && !sessionErrored && (pendingFinal || lastInterim)) {
+      const combined = [pendingFinal, lastInterim].filter(Boolean).join(' ').trim();
+      if (combined) {
+        commitFinal(combined, pendingAlts);
         return;
       }
     }
-    if (!sessionFinalized && !sessionErrored && heardSpeech) {
-      setDualStatus('', 'आवाज़ समझ नहीं आई — थोड़ा साफ़ बोलें या टाइप करें।', "Couldn't recognize speech — try again or type.");
+    if (!sessionFinalized && !sessionErrored && !stopRequested) {
+      if (heardSpeech) {
+        setDualStatus('', 'आवाज़ समझ नहीं आई — थोड़ा साफ़ बोलें या नीचे EN चुनें।', "Couldn't recognize speech — try again or type.");
+      } else {
+        setDualStatus('', 'कुछ सुनाई नहीं दिया — माइक पर टैप करके साफ़ बोलें।', "Didn't hear words — tap Retry and speak clearly.");
+      }
       showRetryButton();
     }
     if (micState === 'starting' || micState === 'listening') {
@@ -1614,7 +1720,9 @@ function setupRecognition() {
 }
 
 function finishSpeaking() {
+  speakSeq++;
   if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+  if (speakGuardTimer) { clearTimeout(speakGuardTimer); speakGuardTimer = null; }
   if (micState === 'speaking') {
     setMicState(capabilityIssue ? 'unavailable' : permState === 'denied' ? 'blocked' : 'idle');
   }
@@ -1626,29 +1734,47 @@ function speak(text) {
     return;
   }
   try {
+    const hadActiveAudio = !!(window.speechSynthesis.speaking || window.speechSynthesis.pending);
     window.speechSynthesis.cancel();
+    if (hadActiveAudio) audioCooldownUntil = Math.max(audioCooldownUntil, Date.now() + 140);
     if (micState !== 'blocked' && micState !== 'unavailable') {
       setMicState('speaking');
     }
+    const mySpeakSeq = ++speakSeq;
     const utter = new SpeechSynthesisUtterance(text);
     utter.lang = currentLang === 'hi' ? 'hi-IN' : 'en-IN';
     utter.rate = 0.95;
     let utterStarted = false;
-    utter.onstart = function () { utterStarted = true; };
+    utter.onstart = function () {
+      if (mySpeakSeq !== speakSeq) return;
+      utterStarted = true;
+    };
     if (speakTimer) clearTimeout(speakTimer);
+    if (speakGuardTimer) clearTimeout(speakGuardTimer);
     // If browser has no matching voice and never starts speaking in 800ms, unblock cleanly
-    setTimeout(() => {
+    speakGuardTimer = setTimeout(() => {
+      speakGuardTimer = null;
+      if (mySpeakSeq !== speakSeq) return;
       if (!utterStarted && micState === 'speaking' && !window.speechSynthesis.speaking) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
         finishSpeaking();
       }
     }, 800);
     speakTimer = setTimeout(() => {
+      if (mySpeakSeq !== speakSeq) return;
       try { window.speechSynthesis.cancel(); } catch (e) {}
+      audioCooldownUntil = Math.max(audioCooldownUntil, Date.now() + 140);
       finishSpeaking();
     }, 5000);
-    utter.onend = finishSpeaking;
-    utter.onerror = finishSpeaking;
+    utter.onend = () => {
+      if (mySpeakSeq !== speakSeq) return;
+      if (utterStarted) audioCooldownUntil = Math.max(audioCooldownUntil, Date.now() + 120);
+      finishSpeaking();
+    };
+    utter.onerror = () => {
+      if (mySpeakSeq !== speakSeq) return;
+      finishSpeaking();
+    };
     window.speechSynthesis.speak(utter);
   } catch (e) {
     finishSpeaking();
@@ -1658,8 +1784,7 @@ function speak(text) {
 function toggleMic() {
   if (micState === 'processing') return;
   if (micState === 'speaking') {
-    if (window.speechSynthesis) try { window.speechSynthesis.cancel(); } catch (e) {}
-    finishSpeaking();
+    preCancelSpeech();
   }
   if (micState === 'listening' || micState === 'starting') {
     stopListening();
@@ -1682,80 +1807,128 @@ function toggleMic() {
 
 function startListening(retryDepth) {
   if (capabilityIssue) return;
+  const wasTTSActive = !!(window.speechSynthesis && window.speechSynthesis.speaking);
   if (window.speechSynthesis) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
+  if (wasTTSActive) {
+    audioCooldownUntil = Math.max(audioCooldownUntil, Date.now() + 160);
+  }
   finishSpeaking();
-  // Always abort any previous OS SpeechRecognition instance even after rec = null
-  if (liveRecognition) {
-    recSeq++;
-    try { liveRecognition.abort(); } catch (e) {}
-    liveRecognition = null;
-  }
-  if (recognition) {
-    recSeq++;
-    try { recognition.abort(); } catch (e) {}
-    recognition = null;
-  }
+
+  const prevRec = liveRecognition;
+  const hadLiveRec = !!prevRec;
+  abortActiveRecognition();
+  const qSeq = ++startSeq;
   lastRecResult = '';
-  if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
   if (errorTimer) { clearTimeout(errorTimer); errorTimer = null; }
   if (savedTimer) { clearTimeout(savedTimer); savedTimer = null; }
   micVisualSaved = false;
-  recognition = setupRecognition();
-  if (!recognition) {
-    capabilityIssue = 'unsupported';
-    renderCapabilityCard();
-    return;
-  }
-  liveRecognition = recognition;
-  setMicState('starting');
-  if (watchdogTimer) clearTimeout(watchdogTimer);
-  const watchdogMs = (permState === 'granted') ? 4000 : 15000;
-  const activeSeq = recSeq;
-  watchdogTimer = setTimeout(() => {
-    if (activeSeq === recSeq && micState === 'starting') {
-      if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
-      liveRecognition = null;
-      setMicState('error');
-      setDualStatus('', 'माइक शुरू नहीं हुआ। फिर से कोशिश करें।', "Mic didn't start.");
-      try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch (e) {}
-      showRetryButton();
-    }
-  }, watchdogMs);
-  try {
-    recognition.start();
-  } catch (e) {
-    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
-    try { recognition.abort(); } catch (err) {}
-    recognition = null;
-    liveRecognition = null;
-    if (!retryDepth && e && e.name === 'InvalidStateError') {
-      setTimeout(() => startListening(1), 220);
+
+  const launchRecognition = () => {
+    if (qSeq !== startSeq || capabilityIssue) return;
+    recognition = setupRecognition(retryDepth || 0);
+    if (!recognition) {
+      capabilityIssue = 'unsupported';
+      renderCapabilityCard();
       return;
     }
-    setDualStatus('', 'माइक शुरू नहीं हो सका — फिर टैप करें।', "Couldn't start mic — tap Retry.");
-    setMicState(permState === 'denied' ? 'blocked' : 'error');
-    showRetryButton();
+    liveRecognition = recognition;
+    setMicState('starting');
+    if (watchdogTimer) clearTimeout(watchdogTimer);
+    const watchdogMs = (permState === 'granted') ? 4000 : 15000;
+    const activeSeq = recSeq;
+    watchdogTimer = setTimeout(() => {
+      if (activeSeq === recSeq && micState === 'starting') {
+        if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+        liveRecognition = null;
+        flushLiveRecEndWaiters();
+        setMicState('error');
+        setDualStatus('', 'माइक शुरू नहीं हुआ। फिर से कोशिश करें।', "Mic didn't start.");
+        try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch (e) {}
+        showRetryButton();
+      }
+    }, watchdogMs);
+    try {
+      recognition.start();
+    } catch (e) {
+      if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+      try { recognition.abort(); } catch (err) {}
+      recognition = null;
+      if (liveRecognition) { liveRecognition = null; flushLiveRecEndWaiters(); }
+      if (!retryDepth && e && e.name === 'InvalidStateError') {
+        setMicState('starting');
+        if (pendingStartTimer) clearTimeout(pendingStartTimer);
+        pendingStartTimer = setTimeout(() => {
+          pendingStartTimer = null;
+          if (qSeq === startSeq && !capabilityIssue) startListening(1);
+        }, 220);
+        return;
+      }
+      setDualStatus('', 'माइक शुरू नहीं हो सका — फिर टैप करें।', "Couldn't start mic — tap Retry.");
+      setMicState(permState === 'denied' ? 'blocked' : 'error');
+      showRetryButton();
+    }
+  };
+
+  const cooldownLeft = Math.max(0, audioCooldownUntil - Date.now());
+  if (!hadLiveRec && cooldownLeft === 0) {
+    launchRecognition();
+    return;
   }
+
+  // Wait briefly for previous recognition teardown / TTS audio release so Command #2 never collides
+  setMicState('starting');
+  const settleDeadline = Date.now() + 240;
+  let launched = false;
+  const tryLaunch = () => {
+    if (launched || qSeq !== startSeq) return;
+    if (Date.now() >= settleDeadline && liveRecognition === prevRec) {
+      liveRecognition = null;
+      flushLiveRecEndWaiters();
+      audioCooldownUntil = 0;
+    }
+    const remaining = Math.max(0, audioCooldownUntil - Date.now());
+    if (liveRecognition || remaining > 0) {
+      const waitMs = Math.min(Math.max(remaining, 30), Math.max(20, settleDeadline - Date.now()));
+      if (pendingStartTimer) clearTimeout(pendingStartTimer);
+      pendingStartTimer = setTimeout(tryLaunch, waitMs);
+      return;
+    }
+    launched = true;
+    if (pendingStartTimer) { clearTimeout(pendingStartTimer); pendingStartTimer = null; }
+    launchRecognition();
+  };
+  liveRecEndWaiters.push(tryLaunch);
+  if (pendingStartTimer) clearTimeout(pendingStartTimer);
+  pendingStartTimer = setTimeout(tryLaunch, hadLiveRec ? 40 : cooldownLeft);
 }
 
-function stopListening() {
+function stopListening(isAutoTimeout) {
+  cancelQueuedStart();
   if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
   if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
-  stopRequested = true;
+  if (!isAutoTimeout) stopRequested = true;
   if (recognition) {
     try { recognition.stop(); } catch (e) {}
+  } else if (micState === 'starting') {
+    if (liveRecognition) {
+      recSeq++;
+      try { liveRecognition.abort(); } catch (e) {}
+      liveRecognition = null;
+      flushLiveRecEndWaiters();
+    }
+    setMicState(permState === 'denied' ? 'blocked' : 'idle');
   }
 }
 
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    recSeq++;
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
     if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
-    if (liveRecognition) { try { liveRecognition.abort(); } catch (e) {} liveRecognition = null; }
-    if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+    abortActiveRecognition();
+    liveRecognition = null;
+    flushLiveRecEndWaiters();
     if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
     finishSpeaking();
     if (micState === 'listening' || micState === 'starting') {
@@ -1764,9 +1937,9 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('pagehide', () => {
-  recSeq++;
-  if (liveRecognition) { try { liveRecognition.abort(); } catch (e) {} liveRecognition = null; }
-  if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+  abortActiveRecognition();
+  liveRecognition = null;
+  flushLiveRecEndWaiters();
   if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
 });
 
@@ -1952,7 +2125,16 @@ function floatSavedChip(amount) {
 
 function processInput(text, engineText) {
   if (!text || !text.trim()) return;
-  if (isListening) stopListening();
+  if (!engineText && (isListening || liveRecognition || pendingStartTimer)) {
+    if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
+    abortActiveRecognition();
+    liveRecognition = null;
+    flushLiveRecEndWaiters();
+    setMicState('processing');
+  } else if (isListening) {
+    stopListening();
+  }
 
   const cmdText = (engineText && engineText.trim()) ? engineText : text;
   const today = getToday();
@@ -1960,45 +2142,48 @@ function processInput(text, engineText) {
   const prevState = appState;
   const prevSnap = { customers: deepCopy(prevState.customers), giveaways: deepCopy(prevState.giveaways) };
 
-  const result = step(prevState, cmdText, { today, lang: currentLang, now });
-  const otherLang = currentLang === 'hi' ? 'en' : 'hi';
-  const otherResult = step(prevState, cmdText, { today, lang: otherLang, now });
+  try {
+    const result = step(prevState, cmdText, { today, lang: currentLang, now });
+    const otherLang = currentLang === 'hi' ? 'en' : 'hi';
+    const otherResult = step(prevState, cmdText, { today, lang: otherLang, now });
 
-  // Only push undo snapshot when customers or giveaways actually changed
-  const nextSnap = { customers: result.state.customers, giveaways: result.state.giveaways };
-  if (JSON.stringify(prevSnap) !== JSON.stringify(nextSnap)) {
-    undoStack.push(prevSnap);
-    if (undoStack.length > 10) undoStack.shift();
-    document.getElementById('undoBtn').disabled = false;
-  }
-
-  appState = result.state;
-  saveState(appState);
-
-  const hiReply = currentLang === 'hi' ? result.reply : otherResult.reply;
-  const enReply = currentLang === 'en' ? result.reply : otherResult.reply;
-  setDualStatus(text, hiReply, enReply);
-
-  renderActions();
-  renderAll();
-  checkChipDone(result.flow);
-
-  if (result.ok) {
-    micVisualSaved = true;
-    try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) {}
-    if (result.flow === 'giveaway' && result.state.giveaways.length > prevState.giveaways.length) {
-      const added = result.state.giveaways[result.state.giveaways.length - 1];
-      if (added) floatSavedChip(added.amount);
+    // Only push undo snapshot when customers or giveaways actually changed
+    const nextSnap = { customers: result.state.customers, giveaways: result.state.giveaways };
+    if (JSON.stringify(prevSnap) !== JSON.stringify(nextSnap)) {
+      undoStack.push(prevSnap);
+      if (undoStack.length > 10) undoStack.shift();
+      document.getElementById('undoBtn').disabled = false;
     }
-    if (savedTimer) clearTimeout(savedTimer);
-    savedTimer = setTimeout(() => {
-      micVisualSaved = false;
-      setMicState(micState);
-    }, 1500);
-  }
-  speak(result.reply);
-  if (micState === 'processing') {
-    setMicState(capabilityIssue ? 'unavailable' : permState === 'denied' ? 'blocked' : 'idle');
+
+    appState = result.state;
+    saveState(appState);
+
+    const hiReply = currentLang === 'hi' ? result.reply : otherResult.reply;
+    const enReply = currentLang === 'en' ? result.reply : otherResult.reply;
+    setDualStatus(text, hiReply, enReply);
+
+    renderActions();
+    renderAll();
+    checkChipDone(result.flow);
+
+    if (result.ok) {
+      micVisualSaved = true;
+      try { if (navigator.vibrate) navigator.vibrate(20); } catch (e) {}
+      if (result.flow === 'giveaway' && result.state.giveaways.length > prevState.giveaways.length) {
+        const added = result.state.giveaways[result.state.giveaways.length - 1];
+        if (added) floatSavedChip(added.amount);
+      }
+      if (savedTimer) clearTimeout(savedTimer);
+      savedTimer = setTimeout(() => {
+        micVisualSaved = false;
+        setMicState(micState);
+      }, 1500);
+    }
+    speak(result.reply);
+  } finally {
+    if (micState === 'processing') {
+      setMicState(capabilityIssue ? 'unavailable' : permState === 'denied' ? 'blocked' : 'idle');
+    }
   }
 }
 
