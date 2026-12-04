@@ -544,7 +544,7 @@ input{font:inherit;color:var(--ink)}
     <svg class="mic-countdown" viewBox="0 0 188 188" aria-hidden="true">
       <circle cx="94" cy="94" r="88"/>
     </svg>
-    <button class="mic-btn" id="micBtn" onclick="toggleMic()" aria-label="टैप करें और बोलें">
+    <button class="mic-btn" id="micBtn" onpointerdown="preCancelSpeech()" onclick="toggleMic()" aria-label="टैप करें और बोलें">
       <svg class="icon-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
       <svg class="icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
       <svg class="icon-slash" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
@@ -619,7 +619,7 @@ input{font:inherit;color:var(--ink)}
   <button class="btn-reset" id="resetBtn" onclick="showResetConfirm()" aria-label="डेमो रीसेट करें"><span id="resetLabel">रीसेट डेमो</span></button>
 </div>
 
-<button class="floating-mic state-idle" id="floatingMic" onclick="toggleMic()" aria-label="माइक खोलें">
+<button class="floating-mic state-idle" id="floatingMic" onpointerdown="preCancelSpeech()" onclick="toggleMic()" aria-label="माइक खोलें">
   <svg class="icon-mic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
   <svg class="icon-slash" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 11h-1.7c0 .74-.16 1.43-.43 2.05l1.23 1.23c.56-.98.9-2.09.9-3.28zm-4.02.17c0-.06.02-.11.02-.17V5c0-1.66-1.34-3-3-3S9 3.34 9 5v.18l5.98 5.99zM4.27 3L3 4.27l6.01 6.01V11c0 1.66 1.33 3 2.99 3 .22 0 .44-.03.65-.08l1.66 1.66c-.71.33-1.5.52-2.31.52-2.76 0-5.3-2.1-5.3-5.1H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c.91-.13 1.77-.45 2.54-.9L19.73 21 21 19.73 4.27 3z"/></svg>
   <svg class="icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
@@ -1339,6 +1339,49 @@ function updateMicFromPermState() {
 
 let recSeq = 0;
 let stopRequested = false;
+let liveRecognition = null;
+
+function preCancelSpeech() {
+  if (window.speechSynthesis && (window.speechSynthesis.speaking || micState === 'speaking')) {
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    finishSpeaking();
+  }
+}
+
+function normalizeSpokenNumbers(text) {
+  let t = text;
+  // Spoken Devanagari English loanwords & transliterated digits (when Chrome hi-IN hears English)
+  t = t.replace(/वन/g, '1').replace(/टू/g, '2').replace(/थ्री/g, '3').replace(/फोर/g, '4')
+       .replace(/फाइव|फ़ाइव/g, '5').replace(/सिक्स/g, '6').replace(/सेवन/g, '7').replace(/एट/g, '8')
+       .replace(/नाइन/g, '9').replace(/टेन/g, '10').replace(/ट्वेंटी/g, '20').replace(/थर्टी/g, '30')
+       .replace(/फोर्टी/g, '40').replace(/फिफ्टी/g, '50').replace(/हंड्रेड/g, '100');
+  // Hindi 11..99 Devanagari words -> digits (so spoken amounts >10 parse cleanly)
+  const hiMap = [
+    ['ग्यारह',11],['बारह',12],['तेरह',13],['चौदह',14],['पंद्रह',15],['सोलह',16],['सत्रह',17],['अठारह',18],['उन्नीस',19],
+    ['पच्चीस',25],['तीस',30],['पैंतीस',35],['चालीस',40],['पैंतालीस',45],['साठ',60],['सत्तर',70],['अस्सी',80],['नब्बे',90]
+  ];
+  for (const [w, n] of hiMap) {
+    t = t.replace(new RegExp(w, 'g'), String(n));
+  }
+  // English compound numbers: hundreds + tens + units (up to 500)
+  const units = { one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9 };
+  const teens = { eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19 };
+  const tens = { twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90 };
+  t = t.replace(/\b(one|two|three|four|five)\s+hundred(?:\s+(?:and\s+)?(?:(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[\s-]+(one|two|three|four|five|six|seven|eight|nine))?|(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)|(one|two|three|four|five|six|seven|eight|nine)|(\d{1,2})))?\b/gi,
+    (_, h, tn, u, tn2, u2, d) => {
+      let val = units[h.toLowerCase()] * 100;
+      if (tn) val += tens[tn.toLowerCase()] + (u ? units[u.toLowerCase()] : 0);
+      else if (tn2) val += teens[tn2.toLowerCase()];
+      else if (u2) val += units[u2.toLowerCase()];
+      else if (d) val += parseInt(d, 10);
+      return String(val);
+    });
+  t = t.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/gi,
+    (_, tn, u) => String(tens[tn.toLowerCase()] + units[u.toLowerCase()]));
+  t = t.replace(/\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|thirty|forty|sixty|seventy|eighty|ninety)\b/gi,
+    (m) => String(({ ...teens, ...tens })[m.toLowerCase()]));
+  return t;
+}
 
 function normalizeSpeechTranscript(raw) {
   let t = (raw || '').trim();
@@ -1346,6 +1389,10 @@ function normalizeSpeechTranscript(raw) {
   // Clean common currency decimal ".00" & "Rs." artifacts from speech ASR
   t = t.replace(/([₹\d])\.00\b/g, '$1');
   t = t.replace(/\brs\.?\s*(\d+)/gi, 'rs $1');
+  // Transliterated English ASR when browser stays in hi-IN mode
+  t = t.replace(/गिव\s*अवे|गेव\s*अवे|गिवअवे|गिव इन अवे|गिवन अवे/g, 'gave away');
+  t = t.replace(/रूपीस|रुपीस|रुपीज|रूपीज़|रुपिस/g, 'rupaye');
+  t = t.replace(/मीना दीदी केम|शर्मा जी केम|लक्ष्मी आंटी केम/g, s => s.replace(/केम/g, 'आई'));
   // Hindi ASR inflections and colloquial equivalents -> canonical keywords
   t = t.replace(/छोड़ें|छोडें|छोड़ो|छोड़ना|छोड़िए|छोडा है|छोड़े हैं|छोड़ दिया|छोड़ दिए/g, 'छोड़े');
   t = t.replace(/कम कर दिए|कम कर दिया|माफ किए|माफ किया|माफ़ किए|माफ़ किया|डिस्काउंट/g, 'कम किया');
@@ -1353,16 +1400,18 @@ function normalizeSpeechTranscript(raw) {
   t = t.replace(/आईं|आयीं|आयी/g, 'आई');
   t = t.replace(/आये|आएं/g, 'आए');
   t = t.replace(/रुपए|रूपए|रूपये|रुपया/g, 'rupaye');
-  t = t.replace(/\b(rupay|rupaiye|rupees|rupee)\b/gi, 'rupaye');
-  t = t.replace(/सप्ताह|वीकली समरी|हफ्ते का हिसाब|हिसाब बताओ/g, 'हफ्ते');
+  t = t.replace(/\b(rupay|rupaiye|rupees|rupee|bucks)\b/gi, 'rupaye');
+  t = t.replace(/सप्ताह|वीकली समरी|समरी|हफ्ते का हिसाब|हिसाब बताओ/g, 'हफ्ते');
   t = t.replace(/हाँ जी|जी हाँ|सही है/g, 'हाँ');
   t = t.replace(/नहीं जी|रद्द करो|कैंसिल/g, 'नहीं');
   // Strip trailing Hindi auxiliary verbs from visit sentences
   t = t.replace(/\s+(?:है|हैं|था|थे|थी)\s*$/g, '').trim();
   // Common customer name ASR variations
   t = t.replace(/\bmina\b/gi, 'meena').replace(/\bsarma\b/gi, 'sharma').replace(/\blaxmi\b/gi, 'lakshmi');
+  // Spoken compound & Devanagari numbers -> digits
+  t = normalizeSpokenNumbers(t);
   // English ASR giveaway / visit / summary / confirm phrasing
-  t = t.replace(/\b(give away|given away|waived|waive|forgave)\b/gi, 'gave away');
+  t = t.replace(/\b(give\s*away|given\s*away|giveaway|waived|waive|forgave)\b/gi, 'gave away');
   t = t.replace(/\b(is here|has come|has arrived|arrived|came by)\b/gi, 'came');
   t = t.replace(/\b(this week'?s summary|weekly report|show summary|summary)\b/gi, 'weekly summary');
   if (appState && appState.pending) {
@@ -1370,8 +1419,9 @@ function normalizeSpeechTranscript(raw) {
   } else {
     const nNorm = normalize(t);
     const hasIntentAlready = detectIntent(t) !== 'unknown';
-    // If user said e.g. "3 rupaye" / "three rupees" / "gave 5" without keyword, treat as giveaway
-    if (!hasIntentAlready && parseAmount(t) !== null && parseAmount(t) !== 'invalid' && /\b(rupaye|gave|give|cut|less)\b/i.test(nNorm)) {
+    // If user said e.g. "gave 5 rupaye", "5 rupaye", "5 rs", "₹5" -> giveaway
+    if (!hasIntentAlready && parseAmount(t) !== null && parseAmount(t) !== 'invalid' &&
+        (/(?:\brupaye\b|\brs\b|\bgave\b|\bgive\b|\bcut\b|\bless\b|\bwaived\b|\boff\b|₹|दिया|दिए|छूट)/i.test(t) || /^\s*(?:rs\s*)?\d+\s*$/.test(nNorm))) {
       t = 'gave away ' + t;
     }
   }
@@ -1486,6 +1536,7 @@ function setupRecognition() {
     showRetryButton();
   };
   rec.onerror = function (e) {
+    if (liveRecognition === rec) liveRecognition = null;
     if (mySeq !== recSeq) return;
     sessionErrored = true;
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
@@ -1535,6 +1586,7 @@ function setupRecognition() {
     }, 2500);
   };
   rec.onend = function () {
+    if (liveRecognition === rec) liveRecognition = null;
     if (mySeq !== recSeq) return;
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
     if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
@@ -1584,13 +1636,13 @@ function speak(text) {
     let utterStarted = false;
     utter.onstart = function () { utterStarted = true; };
     if (speakTimer) clearTimeout(speakTimer);
-    // If browser has no matching voice and never starts speaking in 500ms, unblock immediately
+    // If browser has no matching voice and never starts speaking in 800ms, unblock cleanly
     setTimeout(() => {
-      if (!utterStarted && micState === 'speaking') {
+      if (!utterStarted && micState === 'speaking' && !window.speechSynthesis.speaking) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
         finishSpeaking();
       }
-    }, 500);
+    }, 800);
     speakTimer = setTimeout(() => {
       try { window.speechSynthesis.cancel(); } catch (e) {}
       finishSpeaking();
@@ -1628,19 +1680,27 @@ function toggleMic() {
   startListening();
 }
 
-function startListening() {
+function startListening(retryDepth) {
   if (capabilityIssue) return;
   if (window.speechSynthesis) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
   finishSpeaking();
+  // Always abort any previous OS SpeechRecognition instance even after rec = null
+  if (liveRecognition) {
+    recSeq++;
+    try { liveRecognition.abort(); } catch (e) {}
+    liveRecognition = null;
+  }
   if (recognition) {
     recSeq++;
     try { recognition.abort(); } catch (e) {}
     recognition = null;
   }
+  lastRecResult = '';
   if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
   if (errorTimer) { clearTimeout(errorTimer); errorTimer = null; }
+  if (savedTimer) { clearTimeout(savedTimer); savedTimer = null; }
   micVisualSaved = false;
   recognition = setupRecognition();
   if (!recognition) {
@@ -1648,6 +1708,7 @@ function startListening() {
     renderCapabilityCard();
     return;
   }
+  liveRecognition = recognition;
   setMicState('starting');
   if (watchdogTimer) clearTimeout(watchdogTimer);
   const watchdogMs = (permState === 'granted') ? 4000 : 15000;
@@ -1655,6 +1716,7 @@ function startListening() {
   watchdogTimer = setTimeout(() => {
     if (activeSeq === recSeq && micState === 'starting') {
       if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
+      liveRecognition = null;
       setMicState('error');
       setDualStatus('', 'माइक शुरू नहीं हुआ। फिर से कोशिश करें।', "Mic didn't start.");
       try { if (navigator.vibrate) navigator.vibrate([30, 40, 30]); } catch (e) {}
@@ -1665,7 +1727,13 @@ function startListening() {
     recognition.start();
   } catch (e) {
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
+    try { recognition.abort(); } catch (err) {}
     recognition = null;
+    liveRecognition = null;
+    if (!retryDepth && e && e.name === 'InvalidStateError') {
+      setTimeout(() => startListening(1), 220);
+      return;
+    }
     setDualStatus('', 'माइक शुरू नहीं हो सका — फिर टैप करें।', "Couldn't start mic — tap Retry.");
     setMicState(permState === 'denied' ? 'blocked' : 'error');
     showRetryButton();
@@ -1686,6 +1754,7 @@ document.addEventListener('visibilitychange', () => {
     recSeq++;
     if (watchdogTimer) { clearTimeout(watchdogTimer); watchdogTimer = null; }
     if (micTimeout) { clearTimeout(micTimeout); micTimeout = null; }
+    if (liveRecognition) { try { liveRecognition.abort(); } catch (e) {} liveRecognition = null; }
     if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
     if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
     finishSpeaking();
@@ -1696,6 +1765,7 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', () => {
   recSeq++;
+  if (liveRecognition) { try { liveRecognition.abort(); } catch (e) {} liveRecognition = null; }
   if (recognition) { try { recognition.abort(); } catch (e) {} recognition = null; }
   if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) {} }
 });
