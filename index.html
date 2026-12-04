@@ -1380,16 +1380,38 @@ function preCancelSpeech() {
 }
 
 function normalizeSpokenNumbers(text) {
-  let t = text;
+  let t = text.replace(/[०-९]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x0966 + 48));
+  // Separate glued digits/words (after .00 cleanup), e.g. "5रुपये" -> "5 रुपये", "rs5" -> "rs 5"
+  t = t.replace(/(\d)([^\d\s.,])/g, '$1 $2').replace(/([^\d\s₹])(\d)/g, '$1 $2');
   // Spoken Devanagari English loanwords & transliterated digits (when Chrome hi-IN hears English)
-  t = t.replace(/वन/g, '1').replace(/टू/g, '2').replace(/थ्री/g, '3').replace(/फोर/g, '4')
-       .replace(/फाइव|फ़ाइव|पाइव/g, '5').replace(/सिक्स/g, '6').replace(/सेवन/g, '7').replace(/एट/g, '8')
-       .replace(/नाइन/g, '9').replace(/टेन/g, '10').replace(/ट्वेंटी/g, '20').replace(/थर्टी/g, '30')
-       .replace(/फोर्टी/g, '40').replace(/फिफ्टी/g, '50').replace(/हंड्रेड/g, '100');
-  // Hindi 1..99 Devanagari words -> digits (longer compounds first so e.g. सैंतीस/सत्ताइस don't split)
+  t = t.replace(/फिफ्टीन|फ़िफ्टीन/g, '15').replace(/थर्टीन/g, '13').replace(/फोर्टीन/g, '14')
+       .replace(/सिक्स्टीन/g, '16').replace(/सेवेंटीन/g, '17').replace(/एटीन|ऐटीन/g, '18').replace(/नाइन्टीन|नाइनटीन/g, '19')
+       .replace(/ट्वेंटी|ट्वंटी/g, '20').replace(/थर्टी/g, '30').replace(/फोर्टी|फ़ोर्टी/g, '40')
+       .replace(/फिफ्टी|फ़िफ्टी/g, '50').replace(/सिक्सटी/g, '60').replace(/सेवेंटी/g, '70')
+       .replace(/एटी|ऐटी/g, '80').replace(/नाइंटी/g, '90').replace(/हंड्रेड/g, '100')
+       .replace(/वन/g, '1').replace(/टू|टु/g, '2').replace(/थ्री|त्री/g, '3').replace(/फोर|फ़ोर/g, '4')
+       .replace(/फाइव|फ़ाइव|पाइव|फ़ाएव/g, '5').replace(/सिक्स|सिख/g, '6').replace(/सेवन|सेवेन/g, '7')
+       .replace(/एट|ऐट|एठ/g, '8').replace(/नाइन|नाईन/g, '9').replace(/टेन|टैन/g, '10');
+  // Combine Devanagari/digit English compound numbers like "ट्वेंटी फाइव" ("20 5" -> "25") & "2 100" -> "200"
+  t = t.replace(/\b(1|2|3|4|5)\s+100(?:\s+(20|30|40|50|60|70|80|90)(?:\s+(1|2|3|4|5|6|7|8|9))?|\s+(1[1-9]|[1-9]))?\b/g,
+    (_, h, tn, u, rest) => String(parseInt(h, 10) * 100 + (tn ? parseInt(tn, 10) + (u ? parseInt(u, 10) : 0) : rest ? parseInt(rest, 10) : 0)));
+  t = t.replace(/\b(20|30|40|50|60|70|80|90)\s+(1|2|3|4|5|6|7|8|9)\b/g,
+    (_, tn, u) => String(parseInt(tn, 10) + parseInt(u, 10)));
+  // Hindi Devanagari 100..500 phrases -> digits cleanly
+  t = t.replace(/(एक|दो|तीन|चार|पांच|पाँच)\s+सौ(?:\s+(\d{1,2}|बीस|पच्चीस|तीस|चालीस|पचास|साठ|सत्तर|अस्सी|नब्बे))?/g, (_, head, rem) => {
+    const hMap = { 'एक': 100, 'दो': 200, 'तीन': 300, 'चार': 400, 'पांच': 500, 'पाँच': 500 };
+    const rMap = { 'बीस': 20, 'पच्चीस': 25, 'तीस': 30, 'चालीस': 40, 'पचास': 50, 'साठ': 60, 'सत्तर': 70, 'अस्सी': 80, 'नब्बे': 90 };
+    const base = hMap[head] || 100;
+    const add = rem ? (/^\d+$/.test(rem) ? parseInt(rem, 10) : (rMap[rem] || 0)) : 0;
+    return String(base + add);
+  });
   const hiMap = [
     ['ग्यारह',11],['बारह',12],['तेरह',13],['चौदह',14],['पंद्रह',15],['सोलह',16],['सत्रह',17],['अठारह',18],['उन्नीस',19],
-    ['पच्चीस',25],['तीस',30],['पैंतीस',35],['चालीस',40],['पैंतालीस',45],['साठ',60],['सत्तर',70],['अस्सी',80],['नब्बे',90]
+    ['इक्कीस',21],['बाईस',22],['तेईस',23],['चौबीस',24],['पच्चीस',25],['छब्बीस',26],['सत्ताईस',27],['अट्ठाईस',28],['उनतीस',29],
+    ['इकतीस',31],['बत्तीस',32],['तैंतीस',33],['चौंतीस',34],['पैंतीस',35],['छत्तीस',36],['सैंतीस',37],['अड़तीस',38],['उनतालीस',39],
+    ['इकतालीस',41],['बयालीस',42],['तैंतालीस',43],['चवालीस',44],['पैंतालीस',45],['छियालीस',46],['सैंतालीस',47],['अड़तालीस',48],['उनचास',49],
+    ['पचपन',55],['पैंसठ',65],['पचहत्तर',75],['पचासी',85],['पिचानवे',95],['निन्यानवे',99],
+    ['तीस',30],['चालीस',40],['साठ',60],['सत्तर',70],['अस्सी',80],['नब्बे',90]
   ];
   for (const [w, n] of hiMap) {
     t = t.replace(new RegExp(w, 'g'), String(n));
@@ -1407,8 +1429,8 @@ function normalizeSpokenNumbers(text) {
       else if (d) val += parseInt(d, 10);
       return String(val);
     });
-  t = t.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine)\b/gi,
-    (_, tn, u) => String(tens[tn.toLowerCase()] + units[u.toLowerCase()]));
+  t = t.replace(/\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)[\s-]+(one|two|three|four|five|six|seven|eight|nine|\d)\b/gi,
+    (_, tn, u) => String(tens[tn.toLowerCase()] + (/^\d$/.test(u) ? parseInt(u, 10) : units[u.toLowerCase()])));
   t = t.replace(/\b(eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|thirty|forty|sixty|seventy|ninety|eighty)\b/gi,
     (m) => String(({ ...teens, ...tens })[m.toLowerCase()]));
   return t;
@@ -1420,20 +1442,24 @@ function normalizeSpeechTranscript(raw) {
   // Clean common currency decimal ".00" & "Rs." / "रु." artifacts from speech ASR
   t = t.replace(/([₹\d])\.00\b/g, '$1');
   t = t.replace(/\brs\.?\s*(\d+)/gi, 'rs $1');
-  t = t.replace(/(?:^|\s)रु\.?\s*(\d+)/g, ' rs $1');
+  t = t.replace(/(?:^|\s)रू?\.?\s*(\d+)/g, ' rs $1');
+  // Spoken compound & Devanagari numbers -> digits first so phrases like "गिव 25" parse cleanly
+  t = normalizeSpokenNumbers(t);
   // Transliterated English ASR when browser stays in hi-IN mode
-  t = t.replace(/(?:गिव|गेव|गीव|देव|दे|गे|गए|केव)\s*(?:अ\s*वे|वे|अबे|अभी)|गिवअवे|गिव इन अवे|गिवन अवे/g, 'gave away');
+  t = t.replace(/(?:गिव|गेव|गीव|देव|दे|गे|गए|केव|जेव|गैवे?|गिवन)\s*(?:अ\s*वे|अवे|वे|अबे|अभी|एवे)|गिवअवे|गिवेवे|गेवअवे|गिव\s*इन\s*अवे|गिवन\s*अवे/g, 'gave away');
+  t = t.replace(/(?:^|\s)(?:गिव|गेव|गीव)(?=\s|$)/g, ' gave');
   t = t.replace(/रूपीस|रुपीस|रुपीज|रूपीज़|रुपिस|रूपी|रुपी/g, 'rupaye');
-  t = t.replace(/मीना दीदी केम|शर्मा जी केम|लक्ष्मी आंटी केम/g, s => s.replace(/केम/g, 'आई'));
+  t = t.replace(/(?:^|\s)रु(?=\s|$)/g, ' rupaye');
+  t = t.replace(/(?:^|\s)(?:केम|कीम)(?=\s|$)/g, ' आई');
   // Hindi ASR inflections and colloquial equivalents -> canonical keywords
   t = t.replace(/छोड़ें|छोडें|छोड़ो|छोड़ना|छोड़िए|छोडा है|छोड़े हैं|छोड़ दिया|छोड़ दिए|छोड़ दी/g, 'छोड़े');
-  t = t.replace(/कम कर दिए|कम कर दिया|माफ किए|माफ किया|माफ़ किए|माफ़ किया|माफ कर दिए|माफ कर दिया|डिस्काउंट/g, 'कम किया');
+  t = t.replace(/कम कर दिए|कम कर दिया|माफ किए|माफ किया|माफ़ किए|माफ़ किया|माफ कर दिए|माफ कर दिया|छूट दे दी|छूट दी|डिस्काउंट/g, 'कम किया');
   t = t.replace(/मुफ्त|मुफ़्त|फ्री में/g, 'फ्री');
   t = t.replace(/आ\s*गईं?|आ\s*गयीं?|आईं|आयीं|आयी/g, 'आई');
   t = t.replace(/आ\s*गए|आ\s*गये|आ\s*गया|आये|आएं/g, 'आए');
   t = t.replace(/रुपये|रुपए|रूपए|रूपये|रुपया|रुपिया|रुपिए|रुपयों/g, 'rupaye');
   t = t.replace(/\b(rupay|rupaiye|rupees|rupee|bucks)\b/gi, 'rupaye');
-  t = t.replace(/सप्ताह|वीकली समरी|समरी|हफ्ते का हिसाब|हिसाब बताओ/g, 'हफ्ते');
+  t = t.replace(/दिस\s*वीक(?:\s*समरी)?|वीकली\s*समरी|वीक\s*समरी|सप्ताह|समरी|हफ्ते का(?:\s*हिसाब)?|हिसाब\s*बताओ|कितना\s*(?:छूटा|नुकसान)|लेट\s*कौन/g, 'हफ्ते');
   t = t.replace(/हाँ जी|जी हाँ|सही है/g, 'हाँ');
   t = t.replace(/नहीं जी|रद्द करो|कैंसिल/g, 'नहीं');
   // Strip trailing Hindi auxiliary verbs from visit sentences
@@ -1441,26 +1467,23 @@ function normalizeSpeechTranscript(raw) {
   // Common customer name ASR variations
   t = t.replace(/\bmina\b/gi, 'meena').replace(/\bsarma\b/gi, 'sharma').replace(/\blaxmi\b/gi, 'lakshmi')
        .replace(/\bsharma\s*g\b/gi, 'sharma ji').replace(/\bmeena\s*dd\b/gi, 'meena didi');
-  // Spoken compound & Devanagari numbers -> digits
-  t = normalizeSpokenNumbers(t);
   // Romanized Hinglish ASR spelling variations
   t = t.replace(/\b(chode|choda|chodi|chhodi)\b/gi, 'chhode');
   t = t.replace(/\b(aa\s*gayi|aa\s*gai|aai|aa\s*gaye|aa\s*gaya)\b/gi, 'aayi');
   // English ASR giveaway / visit / summary / confirm phrasing
   t = t.replace(/\b(give\s+a?\s*way|gave\s+a?\s*way|given\s+away|giveaway|gay\s+away|waived|waive|forgave|wrote\s+off)\b/gi, 'gave away');
   t = t.replace(/\b(is here|has come|has arrived|arrived|came by|came over|dropped by)\b/gi, 'came');
-  t = t.replace(/\b(this week'?s summary|weekly report|show summary|summary)\b/gi, 'weekly summary');
+  t = t.replace(/\b(this week'?s summary|weekly report|show summary|week summary|summary)\b/gi, 'weekly summary');
   if (appState && appState.pending) {
-    t = t.replace(/^(ok|okay|alright|sure|yep|yeah|confirm|ठीक है|ओके)$/i, 'haan');
-  } else {
+    t = t.replace(/^(ok|okay|alright|sure|yep|yeah|confirm|ठीक है|ठीक|सही|ओके|यस|यैस|कन्फर्म)(?:\s+.*)?$/i, 'haan');
+  }
+  if (!appState || !appState.pending || appState.pending.type === 'WHO') {
     const nNorm = normalize(t);
     const hasIntentAlready = detectIntent(t) !== 'unknown';
     const amt = parseAmount(t);
-    // If user said e.g. "5 rupaye", "पांच रुपये", "gave 5", "₹5", "five" -> giveaway
+    const hasGiveawayCue = /(?:\brupaye\b|\brs\b|\bgave\b|\bgive\b|\bcut\b|\bless\b|\bwaived\b|\bwaive\b|\boff\b|\bfree\b|\bdiscount\b|\bextra\b|\bspent\b|\bpaid\b|₹|दिया|दिए|दी|छूट|माफ|माफ़|गए|गये|गया|लिख|नोट)/i.test(t);
     if (!hasIntentAlready && amt !== null && amt !== 'invalid' &&
-        (/(?:\brupaye\b|\brs\b|\bgave\b|\bgive\b|\bcut\b|\bless\b|\bwaived\b|\boff\b|\bfree\b|\bdiscount\b|₹|दिया|दिए|दी|छूट|माफ|माफ़|गए|गये|गया)/i.test(t) ||
-         /^\s*(?:rs\s*)?\d+\s*$/.test(nNorm) ||
-         (NUM_WORDS[nNorm] !== undefined && NUM_WORDS[nNorm] >= 1))) {
+        (hasGiveawayCue || (!appState?.pending && (/^\s*(?:rs\s*)?\d+\s*$/.test(nNorm) || (NUM_WORDS[nNorm] !== undefined && NUM_WORDS[nNorm] >= 1))))) {
       t = 'gave away ' + t;
     }
   }
@@ -2124,6 +2147,9 @@ function processInput(text, engineText) {
     renderActions();
     renderAll();
     checkChipDone(result.flow);
+    if (engineText !== undefined && !result.ok && result.flow === 'none' && !result.state.pending) {
+      showRetryButton();
+    }
 
     if (result.ok) {
       micVisualSaved = true;
